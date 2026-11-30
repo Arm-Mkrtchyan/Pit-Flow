@@ -34,3 +34,15 @@ reserve accounting, acceptance/undo rules) are not changed.
 - Header 48 px; page tabs, theme and language selects. Both side panels collapse to a strip; below 1200 px they open as drawers from buttons above the content. Dark logo variant `assets/pit-flow-logo-dark.svg` (navy text → light).
 - Checked in headless Chrome (1440×900 light/dark, 1024×768): import, range, collapse + reload, theme + reload, language switch keeps theme, all pages render, Benchline follows dark.
 - Pre-existing dev warning noticed: `BlockListItem` receives a ref from `rc-virtual-list` (function component without `forwardRef`) — to fix in phase 4.
+
+## Phase 2 — schedule grid
+
+- Summary strip (`ScheduleSummary.tsx`, `summary.ts`) derived from `computeResults` on each render: ore t, waste t, ore-tonnage-weighted Cu / Mo / Cu-eq over the range, "days in band" per row (denominator = days with a result, status ≠ n/a; limits count days within the limit), blocks used, stale note. Replaces the one-line toolbar summary.
+- Totals column (right, frozen): tonnes summed, grades ore-tonnage-weighted — same rules as the daily values.
+- Spreadsheet behaviour over target, result and info rows (`grid.ts`, `GridCell.tsx`, `useGridKeyboard.ts`): roving focus, click / Shift+click / drag selection, arrows (Shift extends, Ctrl/⌘ to edge), Home/End, Tab, Enter/F2 or typing to edit, Enter saves and moves down, Esc cancels, Delete resets to default, Ctrl/⌘+A. Selection lives in its own small store so moving it re-renders only the affected cells. Allocation rows keep their click → day-exception behaviour.
+- Clipboard: copy as TSV (dot decimals, no separators); paste validated as a whole — not-a-number, out of [min, max], read-only rows or values beyond the table list every problem in a dialog and change nothing; one value fills the whole selection. Values are rounded to the row precision, as typing did before.
+- Number parsing: in whole-tonne rows "70,000" is read as thousands (as Excel copies it), not 70.000; decimal comma still works for grades.
+- Draft undo / redo of target edits (`targetHistory`, not persisted, 100 steps, cleared when the range changes): Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Ctrl+Y and toolbar buttons. Acceptance undo unchanged. `setTargets` applies a paste / fill / clear as one update and one undo step.
+- Toolbar: undo/redo, info-row toggle, "Focus on table" (collapses both side panels), keyboard help.
+- Checked in headless Chrome: typing edit, undo/redo, 2×2 paste with decimal comma, invalid paste rejected with nothing changed, fill "50,000" → 50 000 t, Delete, copy TSV, arrow focus, solve → summary and totals.
+- Pre-existing dev warning: `findDOMNode` from the Tooltip around `Space.Compact` in `ExportButtons` — to fix in phase 7.

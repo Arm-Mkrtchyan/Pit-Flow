@@ -1,12 +1,38 @@
-.cell {
-  width: 100%;
+/* Grid cells: the td has no padding, the cell div fills it (selection covers the whole cell). */
+.gridTd {
+  padding: 0 !important;
+  /* Lets the cell div use height: 100% inside the table cell. */
+  height: 1px;
 }
-.cell :global(.ant-input-number-input) {
+.gridCell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 6px 8px;
+  outline: none;
+  cursor: cell;
+  user-select: none;
+}
+.gridSelected {
+  box-shadow: inset 0 0 0 999px var(--pf-selection);
+}
+.gridActive {
+  box-shadow:
+    inset 0 0 0 2px var(--pf-primary),
+    inset 0 0 0 999px var(--pf-selection);
+}
+.editor {
+  margin: -2px -4px;
+  width: calc(100% + 8px);
+}
+.editor input {
   text-align: right;
-  padding-inline: 4px;
 }
+/* Value set by the user (differs from the row default). */
 .overridden {
-  background: var(--pf-primary-bg);
+  color: var(--pf-primary);
   font-weight: 600;
 }
 .label {
@@ -80,4 +106,59 @@
   font-size: 11px;
   line-height: 16px;
   padding-inline: 4px;
+}
+
+.gridContainer {
+  min-width: 0;
+}
+.gridToolbar {
+  margin-bottom: 8px;
+}
+.helpLink {
+  cursor: help;
+  text-decoration: underline dotted;
+}
+.totalHeader {
+  cursor: help;
+}
+.totalCell {
+  font-weight: 600;
+  background: var(--pf-fill-alter);
+}
+.problemList {
+  margin: 0 0 8px;
+  padding-inline-start: 20px;
+}
+/* Summary strip above the grid */
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 24px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--pf-border);
+  border-radius: 6px;
+  background: var(--pf-bg-container);
+}
+.metric {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.metricLabel {
+  font-size: 12px;
+}
+.metricValue {
+  font-size: 15px;
+  font-weight: 600;
+}
+.complianceTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.summaryNote {
+  margin-left: auto;
+  font-size: 12px;
 }

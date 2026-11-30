@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Button, Drawer, Layout, Segmented, Tooltip, Typography } from 'antd';
 import { t } from '../shared/i18n/t';
+import { WIDE_QUERY } from '../shared/layout';
 import { useMediaQuery } from '../shared/ui/useMediaQuery';
 import { dimmedStyle, useInert } from '../shared/ui/useInert';
 import { useAppStore } from '../store';
@@ -14,8 +15,6 @@ import logoDarkUrl from '../assets/pit-flow-logo-dark.svg';
 
 const { Header, Sider, Content } = Layout;
 
-/** Below this width the side panels open as drawers instead of taking columns. */
-const WIDE = '(min-width: 1200px)';
 /** Below this width the page tabs use the small size so they fit next to the controls. */
 const ROOMY = '(min-width: 1280px)';
 
@@ -87,7 +86,7 @@ export function PageColumns({
   leftLabel = t('layout.blocks'),
   rightLabel,
 }: PageColumnsProps) {
-  const wide = useMediaQuery(WIDE);
+  const wide = useMediaQuery(WIDE_QUERY);
   const layout = useAppStore((s) => s.layout);
   const setLayout = useAppStore((s) => s.setLayout);
   const [drawer, setDrawer] = useState<'left' | 'right' | null>(null);

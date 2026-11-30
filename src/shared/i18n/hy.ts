@@ -371,6 +371,38 @@ export const hy: Record<I18nKey, string> = {
   'schedule.overridden': 'Փոփոխված (լռելյայն՝ {value})',
   'schedule.cellLabel': '{row}, {date}',
   'schedule.daysCount': '{count} օր',
+  'schedule.total': 'Ընդամենը',
+  'schedule.totalHint':
+    'Ամբողջ ժամանակահատվածի համար՝ տոննաները գումարվում են, պարունակությունները՝ հանքաքարի տոննաժով կշռված միջիններ։',
+  'summary.label': 'Ժամանակացույցի ամփոփում',
+  'summary.ore': 'Հանքաքար',
+  'summary.waste': 'Մակաբացում',
+  'summary.eq': 'Cu-համ.',
+  'summary.blocks': 'օգտագործված բլոկներ՝ {count}',
+  'summary.compliance': 'Օրեր թույլատրելիի մեջ',
+  'summary.complianceHint':
+    'Թույլատրելի միջակայքում գտնվող օրերը (սահմանափակումների դեպքում՝ սահմանի ներսում) արդյունք ունեցող օրերից։',
+  'summary.short.tonnage': 'Հանքաքար, տ',
+  'summary.short.cu': 'Cu',
+  'summary.short.mo': 'Mo',
+  'summary.short.wasteMax': 'Մակաբացում',
+  'grid.undo': 'Չեղարկել թիրախի փոփոխությունը (Ctrl/⌘+Z)',
+  'grid.redo': 'Կրկնել թիրախի փոփոխությունը (Ctrl/⌘+Shift+Z)',
+  'grid.infoRows': 'Տեղեկատվական տողեր (Cu-համ., As, Pb)',
+  'grid.focus': 'Միայն աղյուսակը',
+  'grid.unfocus': 'Ցույց տալ վահանակները',
+  'grid.helpLabel': 'Ստեղնաշար',
+  'grid.help':
+    'Սեղմեք բջիջի վրա, Shift+սեղմում կամ քաշում՝ միջակայք ընտրելու համար։\nՍլաքները տեղաշարժում են (Shift-ը ընդլայնում է, Ctrl/⌘-ը՝ մինչև եզր). Tab՝ աջ։\nEnter կամ F2՝ խմբագրել, թվի մուտքագրումը սկսում է խմբագրումը. Enter-ը պահպանում և իջնում է, Esc-ը չեղարկում է։\nDelete-ը վերադարձնում է ընտրված թիրախները լռելյայն արժեքներին։\nCtrl/⌘+C՝ պատճենել ընտրվածը. Ctrl/⌘+V՝ տեղադրել Excel-ից պատճենված արժեքները (մեկ արժեքը լրացնում է ամբողջ ընտրվածը)։\nCtrl/⌘+Z՝ չեղարկել, Ctrl/⌘+Shift+Z՝ կրկնել թիրախների փոփոխությունները։',
+  'paste.title': 'Տեղադրումը չի կատարվել',
+  'paste.intro': 'Ոչինչ չի փոխվել։ Ուղղեք այս արժեքները և կրկին տեղադրեք.',
+  'paste.outside':
+    'Որոշ արժեքներ դուրս են աղյուսակից (վերջին օրից հետո կամ թիրախների տողերից ներքև)։',
+  'paste.readonly': '{row}, {date}. հաշվարկված արժեք է, չի կարող փոփոխվել։',
+  'paste.nan': '{row}, {date}. «{text}»-ը թիվ չէ։',
+  'paste.range': '{row}, {date}. {value}-ը թույլատրելի {min} – {max} միջակայքից դուրս է։',
+  'paste.more': '…և ևս {count}։',
+  'paste.done': 'Տեղադրված արժեքներ՝ {count}։',
 
   // Calendar
   'calendar.range': 'Ամսաթվերի միջակայք',
@@ -402,7 +434,6 @@ export const hy: Record<I18nKey, string> = {
   'solve.status.rolling_horizon': 'Ըստ օրերի',
   'solve.status.error': 'Սխալ',
   'solve.stale': 'Հնացած է — մուտքային տվյալները փոխվել են',
-  'solve.summary': 'Հանքաքար {ore} տ · մերկացում {waste} տ · օգտագործված բլոկներ՝ {blocks}',
   'solve.warn.timeLimit': 'Ժամանակի սահմանը լրացավ․ ցուցադրվում է գտնված լավագույն լուծումը։',
   'solve.warn.timeLimitRolling':
     'Ժամանակի սահմանը լրացավ․ ըստ օրերի լուծումն ավելի լավն էր և ցուցադրվում է այն։',

@@ -27,6 +27,8 @@ export function ThemeVars({ mode }: { mode: ThemeMode }) {
       '--pf-error': token.colorError,
       '--pf-warning': token.colorWarning,
       '--pf-focus-ring': `0 0 0 2px ${token.colorPrimary}`,
+      // Selected grid cells: translucent primary over whatever status colour the cell has.
+      '--pf-selection': `${token.colorPrimary}2e`,
     };
     for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
   }, [mode, token]);

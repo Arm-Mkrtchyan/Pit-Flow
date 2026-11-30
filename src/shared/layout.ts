@@ -6,3 +6,6 @@
 export const CONTENT_PADDING = 16;
 
 export const STICKY_HEADER = { offsetHeader: -CONTENT_PADDING } as const;
+
+/** Wide screens: side panels are columns; below this they open as drawers (app/AppLayout). */
+export const WIDE_QUERY = '(min-width: 1200px)';

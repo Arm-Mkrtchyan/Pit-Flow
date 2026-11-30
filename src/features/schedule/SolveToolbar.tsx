@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Button, Checkbox, Space, Tag, Tooltip, Typography } from 'antd';
 import { t } from '../../shared/i18n/t';
-import { fmtTonnes } from '../../shared/format';
 import { useAppStore } from '../../store';
 import type { ScheduleStatus } from '../../types/domain';
 import { useSolve, type SolveProgress } from './useSolve';
@@ -43,21 +42,6 @@ export function SolveToolbar() {
   const updateSettings = useAppStore((s) => s.updateSettings);
   const { solve, cancel, progress } = useSolve();
   const elapsed = useElapsed(progress);
-
-  const summary = useMemo(() => {
-    if (!schedule) return null;
-    let ore = 0;
-    let waste = 0;
-    const used = new Set<string>();
-    for (const d of schedule.days) {
-      for (const a of d.allocations) {
-        if (a.cls === 'ore') ore += a.tonnes;
-        else waste += a.tonnes;
-        used.add(a.blockId);
-      }
-    }
-    return { ore, waste, blocks: used.size };
-  }, [schedule]);
 
   const disabledReason = !hasBlocks
     ? t('solve.needBlocks')
@@ -107,15 +91,6 @@ export function SolveToolbar() {
             <Tag color={STATUS_COLOR[schedule.status]}>{t(`solve.status.${schedule.status}`)}</Tag>
             {stale && <Tag color="orange">{t('solve.stale')}</Tag>}
             <ExportButtons />
-            {summary && (
-              <Typography.Text type="secondary">
-                {t('solve.summary', {
-                  ore: fmtTonnes(summary.ore),
-                  waste: fmtTonnes(summary.waste),
-                  blocks: summary.blocks,
-                })}
-              </Typography.Text>
-            )}
           </>
         )}
       </Space>
