@@ -1,0 +1,18 @@
+/* Global base styles. Colours come from the theme via --pf-* variables (app/ThemeVars.tsx). */
+html,
+body {
+  margin: 0;
+  background: var(--pf-bg-layout, #f5f7fa);
+  color: var(--pf-text, #182230);
+}
+body {
+  /* Columns of numbers line up. */
+  font-variant-numeric: tabular-nums;
+}
+/* Visible keyboard focus on custom focusable elements (antd controls draw their own). */
+a:focus-visible,
+[tabindex]:not(input):not(textarea):focus-visible,
+[role='button']:focus-visible {
+  outline: 2px solid var(--pf-primary, #8a5b20);
+  outline-offset: 1px;
+}

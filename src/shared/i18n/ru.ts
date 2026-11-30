@@ -8,6 +8,12 @@ export const ru: Record<I18nKey, string> = {
   'layout.schedule': 'График',
   'layout.hidePanel': 'Скрыть панель',
   'layout.showPanel': 'Показать панель',
+  'layout.nav': 'Разделы',
+  'theme.label': 'Цветовая тема',
+  'theme.system': 'Авто',
+  'theme.systemHint': 'Как в настройках системы',
+  'theme.light': 'Светлая',
+  'theme.dark': 'Тёмная',
   'layout.calendar': 'Период планирования',
 
   // Pages
@@ -353,7 +359,7 @@ export const ru: Record<I18nKey, string> = {
   'row.kind.limit': 'макс.',
 
   // Schedule table
-  'schedule.empty': 'Выберите период планирования справа, чтобы построить график.',
+  'schedule.empty': 'Выберите период планирования, чтобы построить график.',
   'schedule.targets': 'Целевые показатели',
   'schedule.rowHeader': 'Строка',
   'schedule.applyAll': 'Применить ко всем дням',

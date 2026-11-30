@@ -117,7 +117,7 @@ function DrillImportSummary({
           <Statistic
             title={t('import.summary.skipped')}
             value={skipped}
-            valueStyle={skipped ? { color: '#cf1322' } : undefined}
+            valueStyle={skipped ? { color: 'var(--pf-error)' } : undefined}
           />
         </Col>
       </Row>

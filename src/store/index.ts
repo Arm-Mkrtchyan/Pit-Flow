@@ -26,7 +26,16 @@ export const STORAGE_KEY = 'pitflow-state';
 /** Persisted subset: inputs, settings, last solution and history. UI state is not persisted. */
 type Persisted = Pick<
   RootState,
-  'blocks' | 'userInputs' | 'plan' | 'settings' | 'solution' | 'history' | 'language' | 'drilling'
+  | 'blocks'
+  | 'userInputs'
+  | 'plan'
+  | 'settings'
+  | 'solution'
+  | 'history'
+  | 'language'
+  | 'themePref'
+  | 'layout'
+  | 'drilling'
 >;
 
 const partialize = (s: RootState): Persisted => ({
@@ -37,6 +46,8 @@ const partialize = (s: RootState): Persisted => ({
   solution: s.solution,
   history: s.history,
   language: s.language,
+  themePref: s.themePref,
+  layout: s.layout,
   drilling: s.drilling,
 });
 

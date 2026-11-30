@@ -263,7 +263,7 @@ export function mountDtmTab(root, ctx) {
   root.querySelector('.tab[data-tab="dtm"]').addEventListener('click', () => requestAnimationFrame(show));
   const syncTools = () => { root.querySelector('.tabs .tools').hidden = panelOn(); };
   root.querySelectorAll('.tab').forEach(tb => tb.addEventListener('click', syncTools)); syncTools();
-  // The palette follows html[data-theme] (the host has no OS-driven dark mode).
+  // The palette follows html[data-theme], set by the host theme (app/ThemeVars.tsx).
   const rebg = () => { if (st.gl) V.setBg(hexRgb(css('--sunk'))); };
   const mo = new MutationObserver(rebg); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   onLangChange(relang);

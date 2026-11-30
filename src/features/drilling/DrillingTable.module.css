@@ -10,7 +10,7 @@
   opacity: 0.65;
 }
 .weekend {
-  color: #cf1322;
+  color: var(--pf-error);
 }
 .dayCell {
   cursor: pointer;

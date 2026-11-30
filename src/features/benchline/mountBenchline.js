@@ -448,7 +448,7 @@ $('#bl-play').addEventListener('click', () => {
   }, 450);
 });
 let rz; listen(window, 'resize', () => { clearTimeout(rz); rz = setTimeout(renderViews, 120); });
-// The palette follows html[data-theme] (the host has no OS-driven dark mode).
+// The palette follows html[data-theme], set by the host theme (app/ThemeVars.tsx).
 const retheme = () => { renderCharts(); renderViews(); };
 const mo = new MutationObserver(retheme); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 cleanups.push(() => mo.disconnect());

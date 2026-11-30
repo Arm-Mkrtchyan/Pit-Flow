@@ -8,6 +8,12 @@ export const hy: Record<I18nKey, string> = {
   'layout.schedule': 'Ժամանակացույց',
   'layout.hidePanel': 'Թաքցնել վահանակը',
   'layout.showPanel': 'Ցույց տալ վահանակը',
+  'layout.nav': 'Բաժիններ',
+  'theme.label': 'Գունային թեմա',
+  'theme.system': 'Ավտո',
+  'theme.systemHint': 'Ըստ համակարգի կարգավորման',
+  'theme.light': 'Լուսավոր',
+  'theme.dark': 'Մուգ',
   'layout.calendar': 'Պլանավորման ժամանակահատված',
 
   // Pages
@@ -355,7 +361,7 @@ export const hy: Record<I18nKey, string> = {
   'row.kind.limit': 'առավ.',
 
   // Schedule table
-  'schedule.empty': 'Ժամանակացույց կազմելու համար աջ կողմում ընտրեք պլանավորման ժամանակահատվածը։',
+  'schedule.empty': 'Ժամանակացույց կազմելու համար ընտրեք պլանավորման ժամանակահատվածը։',
   'schedule.targets': 'Նպատակային ցուցանիշներ',
   'schedule.rowHeader': 'Տող',
   'schedule.applyAll': 'Կիրառել բոլոր օրերին',

@@ -9,7 +9,7 @@
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
 }
-/* OS dark mode is not followed: the host app has no dark mode. Dark palette: html[data-theme="dark"]. */
+/* Dark palette: html[data-theme="dark"], set by the host theme (app/ThemeVars.tsx; "Auto" follows the OS). */
 :root[data-theme="dark"] .benchline{
   --bg:#111618; --panel:#192024; --sunk:#141a1d; --ink:#e3e8ea; --muted:#94a2a9; --line:#2b353a;
   --accent:#ff7a2f; --accent-ink:#1a0d04; --ore:#e0a52a; --waste:#73828c; --sp:#3db1aa; --good:#58b874; --bad:#ef6a5a;

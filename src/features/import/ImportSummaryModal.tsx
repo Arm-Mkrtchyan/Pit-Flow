@@ -66,14 +66,14 @@ export function ImportSummaryModal({ file, mapping, parseErrors, result, report,
           <Statistic
             title={t('import.summary.skipped')}
             value={errors}
-            valueStyle={errors ? { color: '#cf1322' } : undefined}
+            valueStyle={errors ? { color: 'var(--pf-error)' } : undefined}
           />
         </Col>
         <Col span={4}>
           <Statistic
             title={t('import.summary.warnings')}
             value={warnings}
-            valueStyle={warnings ? { color: '#d48806' } : undefined}
+            valueStyle={warnings ? { color: 'var(--pf-warning)' } : undefined}
           />
         </Col>
         <Col span={4}>

@@ -6,6 +6,12 @@ export const en = {
   'layout.schedule': 'Schedule',
   'layout.hidePanel': 'Hide panel',
   'layout.showPanel': 'Show panel',
+  'layout.nav': 'Pages',
+  'theme.label': 'Colour theme',
+  'theme.system': 'Auto',
+  'theme.systemHint': 'Follow the system setting',
+  'theme.light': 'Light',
+  'theme.dark': 'Dark',
   'layout.calendar': 'Planning horizon',
 
   // Pages
@@ -350,7 +356,7 @@ export const en = {
   'row.kind.limit': 'max',
 
   // Schedule table
-  'schedule.empty': 'Select a planning horizon on the right to build the schedule.',
+  'schedule.empty': 'Select a planning horizon to build the schedule.',
   'schedule.targets': 'Targets',
   'schedule.rowHeader': 'Row',
   'schedule.applyAll': 'Apply to all days',

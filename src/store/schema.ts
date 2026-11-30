@@ -180,6 +180,8 @@ export const persistedSchema = z.object({
   }),
   history: z.array(acceptedEntry),
   language: z.enum(['en', 'ru', 'hy']),
+  themePref: z.enum(['system', 'light', 'dark']),
+  layout: z.object({ leftCollapsed: z.boolean(), rightCollapsed: z.boolean() }),
   drilling,
 });
 
