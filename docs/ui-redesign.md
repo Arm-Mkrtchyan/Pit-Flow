@@ -64,3 +64,10 @@ reserve accounting, acceptance/undo rules) are not changed.
 - Import: unchanged (see deviations table).
 - Checked in headless Chrome: set parent, Ctrl+click second parent, cycle refused with chain, Locked filter, dialog shows both parents and held tonnes, drawer table + graph (light/dark), paste inside the drawer ignored.
 - Pre-existing dev warning: antd `InputNumber addonAfter` deprecation in `BlockModal` — phase 7.
+
+## Phase 5 — acceptance preview and history
+
+- `planAcceptance(schedule, userInputs)` (store/slices/history.ts) is the single calculation of the per-block effect (before, extracted, after = max(before − extracted, 0), clamped flag, totals, scheduled blocks no longer in the list). `acceptSchedule` now uses it; the committed entry and balances are unchanged (same checks in the same order, same history entry).
+- Accept opens a preview dialog (`AcceptModal.tsx`): period, block count, extracted tonnes, per-block table with totals, what happens and that it can be undone, warnings for clamped / missing blocks. Disabled while the result is stale (same rule as before). Double commit is impossible: the first acceptance clears the schedule, a second call returns "no schedule".
+- History drawer (`HistoryDrawer.tsx`, toolbar button "History (n)"; the list in Settings became a button): entries newest first with kind (accepted schedule / actuals), period, time, tonnes, blocks; per-block detail; CSV export of an entry (UTF-8 BOM); undo only on the latest entry with the existing texts (`useUndoLast`, shared with the toolbar — also reports "blocks no longer exist", which the old settings list did not). For actuals entries no "after" column, since the import also recalculates stock and grades.
+- Checked in headless Chrome: preview "after" equals the committed balance for each block, totals match the history entry, undo from the drawer restores all balances, Accept disabled after a target edit.

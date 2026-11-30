@@ -1,3 +1,4 @@
+import { HistoryDrawer } from './HistoryDrawer';
 import { ScheduleTable } from './ScheduleTable';
 import { SolveToolbar } from './SolveToolbar';
 
@@ -6,6 +7,7 @@ export function SchedulePanel() {
     <>
       <SolveToolbar />
       <ScheduleTable />
+      <HistoryDrawer />
     </>
   );
 }

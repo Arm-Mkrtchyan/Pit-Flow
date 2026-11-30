@@ -86,7 +86,7 @@ export function DependencyDrawer() {
       onClose={onClose}
       width="min(920px, 96vw)"
       title={t('deps.title')}
-      destroyOnClose
+      destroyOnHidden
     >
       <Alert
         type="info"

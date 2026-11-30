@@ -38,6 +38,8 @@ export function SolveToolbar() {
   const { schedule, warnings } = useAppStore((s) => s.solution);
   const stale = useIsStale();
   const openSettings = useAppStore((s) => s.setSettingsOpen);
+  const openHistory = useAppStore((s) => s.setHistoryOpen);
+  const historyCount = useAppStore((s) => s.history.length);
   const aimExact = useAppStore((s) => s.settings.aimExactTarget);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const { solve, cancel, progress } = useSolve();
@@ -98,6 +100,9 @@ export function SolveToolbar() {
           {!progress && <AcceptControls />}
           <Button size="small" onClick={() => openSettings(true)}>
             {t('settings.open')}
+          </Button>
+          <Button size="small" onClick={() => openHistory(true)}>
+            {t('history.open', { count: historyCount })}
           </Button>
           {!progress && schedule && (
             <>

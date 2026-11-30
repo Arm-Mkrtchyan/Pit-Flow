@@ -19,7 +19,8 @@ export type { RootState };
 
 // Note: slices import pure, React-free feature modules directly (not via feature index.ts),
 // because feature indexes export components that import this store (circular import).
-export type { AcceptResult, UndoResult } from './slices/history';
+export type { AcceptResult, UndoResult, AcceptancePlan, AcceptanceRow } from './slices/history';
+export { planAcceptance } from './slices/history';
 
 export const STORAGE_KEY = 'pitflow-state';
 

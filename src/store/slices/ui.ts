@@ -14,6 +14,8 @@ export interface UiSlice {
   setDepChild: (id: BlockId | null) => void;
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
+  historyOpen: boolean;
+  setHistoryOpen: (open: boolean) => void;
   /** Set when saved data could not be read; holds the backup key. */
   loadError: { backupKey: string | null; message: string } | null;
   clearLoadError: () => void;
@@ -28,6 +30,8 @@ export const createUiSlice: StateCreator<RootState, [], [], UiSlice> = (set) => 
   setDepChild: (id) => set({ depChild: id }),
   settingsOpen: false,
   setSettingsOpen: (open) => set({ settingsOpen: open }),
+  historyOpen: false,
+  setHistoryOpen: (open) => set({ historyOpen: open }),
   loadError: null,
   clearLoadError: () => set({ loadError: null }),
 });

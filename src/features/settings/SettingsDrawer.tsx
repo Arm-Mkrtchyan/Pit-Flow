@@ -1,21 +1,17 @@
-import { useMemo, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   Button,
   Divider,
   Drawer,
-  Empty,
   Form,
   InputNumber,
-  List,
   Popconfirm,
   Select,
   Space,
   Table,
   Typography,
 } from 'antd';
-import dayjs from 'dayjs';
 import { t, unit, type UnitCode } from '../../shared/i18n/t';
-import { fmtTonnes } from '../../shared/format';
 import { formatThousands, parseThousands } from '../../shared/ui/numberInput';
 import { clearAllData, useAppStore } from '../../store';
 import type { RowDescriptor, Settings } from '../../types/domain';
@@ -203,65 +199,14 @@ function RowSettingsTable() {
   );
 }
 
-function HistoryList() {
-  const history = useAppStore((s) => s.history);
-  const undo = useAppStore((s) => s.undoLastAcceptance);
-  const items = useMemo(
-    () =>
-      history.map((h) => ({
-        ...h,
-        tonnes: Object.values(h.taken).reduce((s, v) => s + v, 0),
-        blocks: Object.keys(h.taken).length,
-      })),
-    [history],
-  );
-  if (items.length === 0)
-    return <Empty description={t('history.empty')} image={Empty.PRESENTED_IMAGE_SIMPLE} />;
-  return (
-    <List
-      size="small"
-      dataSource={items}
-      renderItem={(h, i) => (
-        <List.Item
-          actions={
-            i === 0
-              ? [
-                  <Popconfirm
-                    key="undo"
-                    title={t('undo.confirmTitle')}
-                    onConfirm={() => undo()}
-                    okText={t('undo.button')}
-                    cancelText={t('common.cancel')}
-                  >
-                    <Button size="small">{t('undo.button')}</Button>
-                  </Popconfirm>,
-                ]
-              : []
-          }
-        >
-          <List.Item.Meta
-            title={t(h.kind === 'actuals' ? 'history.actualsItem' : 'history.item', {
-              start: h.range[0],
-              end: h.range[1],
-            })}
-            description={t('history.detail', {
-              when: dayjs(h.acceptedAt).format('DD.MM.YYYY HH:mm'),
-              tonnes: fmtTonnes(h.tonnes),
-              blocks: h.blocks,
-            })}
-          />
-        </List.Item>
-      )}
-    />
-  );
-}
-
 export function SettingsDrawer() {
   const open = useAppStore((s) => s.settingsOpen);
   const setOpen = useAppStore((s) => s.setSettingsOpen);
   const rounding = useAppStore((s) => s.settings.roundingStep);
   const update = useAppStore((s) => s.updateSettings);
   const reset = useAppStore((s) => s.resetSettings);
+  const openHistory = useAppStore((s) => s.setHistoryOpen);
+  const historyCount = useAppStore((s) => s.history.length);
 
   return (
     <Drawer open={open} onClose={() => setOpen(false)} width={620} title={t('settings.title')}>
@@ -309,7 +254,14 @@ export function SettingsDrawer() {
 
       <Divider />
       <Typography.Title level={5}>{t('history.title')}</Typography.Title>
-      <HistoryList />
+      <Button
+        onClick={() => {
+          setOpen(false);
+          openHistory(true);
+        }}
+      >
+        {t('history.open', { count: historyCount })}
+      </Button>
 
       <Divider />
       <Typography.Title level={5}>{t('settings.section.data')}</Typography.Title>
