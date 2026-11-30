@@ -105,7 +105,7 @@ Measured, not estimated. Production builds of `main` (exported with `git archive
 
 - antd deprecation warning in dev: `InputNumber addonAfter` (BlockModal, SettingsDrawer, ApplyAllPopover, DayExceptionModal) — still works; switch to `Space.Compact` or `suffix` separately.
 - Benchline source files are not Prettier-formatted (pre-existing; kept verbatim from the standalone app).
-- Main chunk is above Vite's 500 kB warning (pre-existing; 1 670 → ~1 705 kB, +2 %).
+- Main chunk is above Vite's 500 kB warning (pre-existing; 1 671 → 1 726 kB after all phases, +3 %; gzip 519 → 537 kB).
 - A target edit costs ~16 ms instead of ~7 ms (phase 6), within one frame.
 
 **Persistence:** store v15 adds `themePref` and `layout` (defaults only). Older builds ignore the two keys, so data stays readable after switching back. Draft target history, block-list filters and grid selection are in memory only.
