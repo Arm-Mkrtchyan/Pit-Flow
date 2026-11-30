@@ -46,3 +46,11 @@ reserve accounting, acceptance/undo rules) are not changed.
 - Toolbar: undo/redo, info-row toggle, "Focus on table" (collapses both side panels), keyboard help.
 - Checked in headless Chrome: typing edit, undo/redo, 2×2 paste with decimal comma, invalid paste rejected with nothing changed, fill "50,000" → 50 000 t, Delete, copy TSV, arrow focus, solve → summary and totals.
 - Pre-existing dev warning: `findDOMNode` from the Tooltip around `Space.Compact` in `ExportButtons` — to fix in phase 7.
+
+## Phase 3 — day inspector, status, charts, solver runs
+
+- Day drawer (`DayAllocationDrawer.tsx`): per row target (≤ cap for limits), tolerance band bounds from the row settings, achieved, signed Δ in the row unit (none for limits; no sign when it rounds to 0), Δ % against the target (n/a for limits and zero targets — `evaluateRow` semantics unchanged), status in words + symbol. The existing `explain()` texts are shown as "Possible causes" with a note that they are inferred from start-of-day stock, not proven.
+- Status never by colour alone: result cells show ! / ✕ symbols and "outside band" / "over limit" text; limit rows say "within limit" / "over limit".
+- Charts (`ScheduleCharts.tsx`, lazy; chart.js shared chunk with Benchline): ore per day vs target and tolerance band, Cu / Mo vs targets, ore + waste stacked. Solver output only; labelled as calculated, the grid is the table equivalent.
+- `useSolve`: one run at a time (second click ignored while a run exists), run ids — a result or error of a run that is no longer current is dropped; edits during a run still make the result stale via the input hash (`useIsStale`). Screen-reader live status (phase while running, then status and stale). Solver statuses and warnings unchanged; there is no "infeasible" state because targets are soft.
+- Main chunk 1 704.73 kB (530.31 kB gzip) after phases 1–3; Benchline chunk 89 kB, chart.js 204 kB lazy shared chunk.

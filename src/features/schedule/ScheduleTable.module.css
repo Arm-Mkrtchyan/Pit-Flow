@@ -162,3 +162,35 @@
   margin-left: auto;
   font-size: 12px;
 }
+.statusMark {
+  margin-inline-end: 4px;
+  font-weight: 700;
+}
+/* Charts under the grid */
+.charts {
+  margin-top: 16px;
+}
+.chartsHint {
+  margin-bottom: 8px !important;
+  font-size: 12px;
+}
+.chartGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 12px;
+}
+.chartBox {
+  margin: 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--pf-border);
+  border-radius: 6px;
+  background: var(--pf-bg-container);
+}
+.chartTitle {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.chartCanvas {
+  position: relative;
+  height: 220px;
+}

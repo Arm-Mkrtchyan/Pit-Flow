@@ -49,55 +49,71 @@ export function SolveToolbar() {
       ? t('solve.needRange')
       : null;
 
+  // Announced to screen readers when it changes (phase while running, then status / stale).
+  const announcement = progress
+    ? phaseText(progress)
+    : schedule
+      ? [t(`solve.status.${schedule.status}`), stale ? t('solve.stale') : null]
+          .filter(Boolean)
+          .join(' · ')
+      : '';
+
   return (
-    <Space direction="vertical" style={{ width: '100%', marginBottom: 12 }}>
-      <Space wrap>
-        <Tooltip title={disabledReason}>
-          <Button
-            type="primary"
-            onClick={() => void solve()}
-            loading={progress !== null}
-            disabled={disabledReason !== null}
-          >
-            {t('solve.calculate')}
-          </Button>
-        </Tooltip>
-        <Tooltip title={t('solve.aimExactHelp')}>
-          <Checkbox
-            checked={aimExact}
-            disabled={progress !== null}
-            onChange={(e) => updateSettings({ aimExactTarget: e.target.checked })}
-          >
-            {t('solve.aimExact')}
-          </Checkbox>
-        </Tooltip>
-        {progress && (
-          <>
-            <Typography.Text>{phaseText(progress)}</Typography.Text>
-            <Typography.Text type="secondary">
-              {t('solve.elapsed', { seconds: elapsed.toFixed(1) })}
-            </Typography.Text>
-            <Button danger size="small" onClick={cancel}>
-              {t('solve.cancel')}
+    <>
+      <span className="pf-sr-only" role="status" aria-live="polite">
+        {announcement}
+      </span>
+      <Space direction="vertical" style={{ width: '100%', marginBottom: 12 }}>
+        <Space wrap>
+          <Tooltip title={disabledReason}>
+            <Button
+              type="primary"
+              onClick={() => void solve()}
+              loading={progress !== null}
+              disabled={disabledReason !== null}
+            >
+              {t('solve.calculate')}
             </Button>
-          </>
-        )}
-        {!progress && <AcceptControls />}
-        <Button size="small" onClick={() => openSettings(true)}>
-          {t('settings.open')}
-        </Button>
-        {!progress && schedule && (
-          <>
-            <Tag color={STATUS_COLOR[schedule.status]}>{t(`solve.status.${schedule.status}`)}</Tag>
-            {stale && <Tag color="orange">{t('solve.stale')}</Tag>}
-            <ExportButtons />
-          </>
-        )}
+          </Tooltip>
+          <Tooltip title={t('solve.aimExactHelp')}>
+            <Checkbox
+              checked={aimExact}
+              disabled={progress !== null}
+              onChange={(e) => updateSettings({ aimExactTarget: e.target.checked })}
+            >
+              {t('solve.aimExact')}
+            </Checkbox>
+          </Tooltip>
+          {progress && (
+            <>
+              <Typography.Text>{phaseText(progress)}</Typography.Text>
+              <Typography.Text type="secondary">
+                {t('solve.elapsed', { seconds: elapsed.toFixed(1) })}
+              </Typography.Text>
+              <Button danger size="small" onClick={cancel}>
+                {t('solve.cancel')}
+              </Button>
+            </>
+          )}
+          {!progress && <AcceptControls />}
+          <Button size="small" onClick={() => openSettings(true)}>
+            {t('settings.open')}
+          </Button>
+          {!progress && schedule && (
+            <>
+              <Tag color={STATUS_COLOR[schedule.status]}>
+                {t(`solve.status.${schedule.status}`)}
+              </Tag>
+              {stale && <Tag color="orange">{t('solve.stale')}</Tag>}
+              <ExportButtons />
+            </>
+          )}
+        </Space>
+        {!progress &&
+          warnings.map((w) => (
+            <Alert key={w.code} type="warning" showIcon message={warningText(w)} />
+          ))}
       </Space>
-      {!progress &&
-        warnings.map((w) => (
-          <Alert key={w.code} type="warning" showIcon message={warningText(w)} />
-        ))}
-    </Space>
+    </>
   );
 }

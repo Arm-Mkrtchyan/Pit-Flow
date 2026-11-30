@@ -1,5 +1,17 @@
-import { useCallback, useMemo, useRef, useState, type HTMLAttributes } from 'react';
-import { App, Button, Checkbox, Empty, Modal, Space, Table, Tag, Tooltip, Typography } from 'antd';
+import { lazy, Suspense, useCallback, useMemo, useRef, useState, type HTMLAttributes } from 'react';
+import {
+  App,
+  Button,
+  Checkbox,
+  Empty,
+  Modal,
+  Space,
+  Spin,
+  Table,
+  Tag,
+  Tooltip,
+  Typography,
+} from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { t, unit } from '../../shared/i18n/t';
 import { fmtByUnit, fmtTonnes } from '../../shared/format';
@@ -23,8 +35,11 @@ import { resolveTarget } from './targets';
 import { useGridKeyboard } from './useGridKeyboard';
 import { useIsStale } from './useIsStale';
 import { useScheduleResults } from './useScheduleResults';
+import { statusText } from './statusText';
 import { useStatusColors } from './useStatusColors';
 import styles from './ScheduleTable.module.css';
+
+const ScheduleCharts = lazy(() => import('./ScheduleCharts'));
 
 const DAY_COL_WIDTH = 104;
 const LABEL_WIDTH = 230;
@@ -71,6 +86,7 @@ export function ScheduleTable() {
   const wide = useMediaQuery(WIDE_QUERY);
   const [showAlloc, setShowAlloc] = useState(true);
   const [showInfo, setShowInfo] = useState(true);
+  const [showCharts, setShowCharts] = useState(false);
   const [drawerDate, setDrawerDate] = useState<IsoDate | null>(null);
   const [exception, setException] = useState<DayExceptionTarget | null>(null);
   const [pasteProblems, setPasteProblems] = useState<PasteProblem[] | null>(null);
@@ -351,9 +367,9 @@ export function ScheduleTable() {
                 <GridCell
                   r={row.grid}
                   c={c}
-                  label={`${t('result.achieved', { row: t(row.desc.labelKey) })}, ${dateLabel}: ${r ? `${fmtByUnit(r.value, row.desc.unit)}, ${t(`status.${r.status}`)}` : '—'}`}
+                  label={`${t('result.achieved', { row: t(row.desc.labelKey) })}, ${dateLabel}: ${r ? `${fmtByUnit(r.value, row.desc.unit)}, ${statusText(row.desc, r.status)}` : '—'}`}
                 >
-                  {() => (r ? <ResultCell result={r} unit={row.desc.unit} /> : null)}
+                  {() => (r ? <ResultCell result={r} desc={row.desc} /> : null)}
                 </GridCell>
               );
             }
@@ -481,6 +497,11 @@ export function ScheduleTable() {
             {t('grid.infoRows')}
           </Checkbox>
         )}
+        {results && (
+          <Button size="small" aria-pressed={showCharts} onClick={() => setShowCharts((v) => !v)}>
+            {showCharts ? t('chart.hide') : t('chart.show')}
+          </Button>
+        )}
         {wide && (
           <Button
             size="small"
@@ -516,6 +537,11 @@ export function ScheduleTable() {
           sticky={STICKY_HEADER}
         />
       </div>
+      {results && showCharts && (
+        <Suspense fallback={<Spin style={{ display: 'block', margin: 24 }} />}>
+          <ScheduleCharts days={days} results={results} />
+        </Suspense>
+      )}
       <DayAllocationDrawer date={drawerDate} onClose={() => setDrawerDate(null)} />
       <DayExceptionModal target={exception} onClose={() => setException(null)} />
       <PasteProblemsModal problems={pasteProblems} onClose={() => setPasteProblems(null)} />
