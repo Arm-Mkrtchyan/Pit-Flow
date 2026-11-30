@@ -71,3 +71,19 @@ reserve accounting, acceptance/undo rules) are not changed.
 - Accept opens a preview dialog (`AcceptModal.tsx`): period, block count, extracted tonnes, per-block table with totals, what happens and that it can be undone, warnings for clamped / missing blocks. Disabled while the result is stale (same rule as before). Double commit is impossible: the first acceptance clears the schedule, a second call returns "no schedule".
 - History drawer (`HistoryDrawer.tsx`, toolbar button "History (n)"; the list in Settings became a button): entries newest first with kind (accepted schedule / actuals), period, time, tonnes, blocks; per-block detail; CSV export of an entry (UTF-8 BOM); undo only on the latest entry with the existing texts (`useUndoLast`, shared with the toolbar — also reports "blocks no longer exist", which the old settings list did not). For actuals entries no "after" column, since the import also recalculates stock and grades.
 - Checked in headless Chrome: preview "after" equals the committed balance for each block, totals match the history entry, undo from the drawer restores all balances, Accept disabled after a target edit.
+
+## Phase 6 — performance (scenarios deferred)
+
+Measured, not estimated. Production builds of `main` (exported with `git archive`) and of this branch, served with `vite preview`, driven in headless Chrome 158 on an Apple M3. Synthetic dataset: 150 blocks (6 elevations, MF/WD), 30-day horizon (largest preset in both versions; ~2 100 table cells after solving, 54 allocation rows). Time = action → React render/commit → forced layout, until the next task (frame-independent). Two runs each.
+
+| Interaction                                      | `main`            | redesign     |
+| ------------------------------------------------ | ----------------- | ------------ |
+| Render the 30-day grid (preset click, no result) | 52–62 ms          | 42–47 ms     |
+| Collapse / expand allocation rows after solve    | 65–69 ms (median) | 52–61 ms     |
+| Commit one target edit                           | 7.0–7.2 ms        | 15.9–17.4 ms |
+| Move the selection (arrow key)                   | —                 | 0.2–0.3 ms   |
+
+- The edit commit is ~10 ms slower. A CPU profile shows the time in antd's table re-rendering all cells after a target change (same as before: columns depend on the targets) plus moving focus to the next cell after Enter (layout and the sticky-scroll sync). Still within one 60 Hz frame; no long tasks. A memo key on grid cells was tried and gave no measurable gain, so it was not kept.
+- Selection moves re-render only the cells whose state changes (separate store), hence ~0.3 ms.
+- No virtualisation: not needed at these sizes.
+- Scenarios: deferred (see deviations).
