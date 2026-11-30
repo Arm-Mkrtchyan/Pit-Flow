@@ -73,7 +73,7 @@ export const en = {
   'resources.actuals.summary': 'Actual rows: {rows} · {from} – {to}',
   'resources.file.title': '2. Resource file',
   'resources.file.hint':
-    'CSV with one row per location and resource. Column 5 of the resource_1 rows gets the actual total; everything else stays unchanged.',
+    'Production file from MineSched. CSV with one row per location and resource. Column 5 of the resource_1 rows gets the actual total; everything else stays unchanged.',
   'resources.file.upload': 'Upload resource file',
   'resources.needBoth': 'Upload both files to see the result.',
   'resources.noRows': 'The resource file has no resource_1 rows.',

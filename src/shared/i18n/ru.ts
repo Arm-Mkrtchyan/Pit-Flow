@@ -75,7 +75,7 @@ export const ru: Record<I18nKey, string> = {
   'resources.actuals.summary': 'Строк факта: {rows} · {from} – {to}',
   'resources.file.title': '2. Файл ресурсов',
   'resources.file.hint':
-    'CSV, одна строка на локацию и ресурс. В 5-й столбец строк resource_1 записывается фактический итог; всё остальное не меняется.',
+    'Производственный файл из MineSched. CSV, одна строка на локацию и ресурс. В 5-й столбец строк resource_1 записывается фактический итог; всё остальное не меняется.',
   'resources.file.upload': 'Загрузить файл ресурсов',
   'resources.needBoth': 'Загрузите оба файла, чтобы увидеть результат.',
   'resources.noRows': 'В файле ресурсов нет строк resource_1.',
