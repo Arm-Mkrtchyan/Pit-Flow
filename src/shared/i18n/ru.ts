@@ -239,7 +239,7 @@ export const ru: Record<I18nKey, string> = {
   'blocks.dep.mode': 'Задать зависимости',
   'blocks.dep.done': 'Готово',
   'blocks.dep.hint':
-    'Щёлкните блок, затем блок, от которого он зависит (родительский). Esc — завершить.',
+    'Щёлкните блок, затем блок, от которого он зависит (родительский); Ctrl/⌘+щелчок добавляет ещё одного родителя. Esc — завершить.',
   'blocks.dep.selected':
     'Выбран {id}: щёлкните родительский блок. Щелчок по текущему родителю удаляет зависимость; Esc — отмена.',
   'blocks.dep.dependsOn': 'зависит от {parents}',
@@ -247,6 +247,31 @@ export const ru: Record<I18nKey, string> = {
   'blocks.dep.set': '{child} теперь зависит от {parent}.',
   'blocks.dep.replaced': '{child} теперь зависит от {parent} (было {old}).',
   'blocks.dep.removed': '{child} больше не зависит от {parent}.',
+  'blocks.statusFilter': 'Доступность',
+  'blocks.classFilter': 'Руда или вскрыша',
+  'blocks.status.all': 'Любой статус',
+  'blocks.status.available': 'Доступен',
+  'blocks.status.locked': 'Заблокирован',
+  'blocks.status.exhausted': 'Отработан',
+  'blocks.dep.added': '{child} теперь зависит от {parents} (нужно отработать все).',
+  'blockModal.lockedNowMany': 'Сейчас заблокирован: в {parents} ещё {remaining} т.',
+  'deps.open': 'Зависимости',
+  'deps.title': 'Зависимости блоков',
+  'deps.rule':
+    'Блок можно отрабатывать только после полной отработки всех его родителей (И). Родитель освобождает блок в день, когда дорабатывается, если его остаток на начало этого дня меньше {threshold} т; в этот день сначала берётся родитель.',
+  'deps.pick':
+    'Выберите блок в таблице, чтобы увидеть, от каких блоков он зависит и какие блоки зависят от него.',
+  'deps.onlyLinked': 'Только блоки с зависимостями',
+  'deps.none': 'Зависимости не заданы.',
+  'deps.class': 'Материал',
+  'deps.remaining': 'Остаток',
+  'deps.status': 'Доступность',
+  'deps.parents': 'Зависит от',
+  'deps.children': 'Нужен для',
+  'deps.neighbourhood': '{id}: выше — от чего зависит, ниже — что зависит от него',
+  'deps.edit': 'Изменить блок',
+  'deps.graphLabel': 'Зависимости вокруг {id}',
+  'deps.more': 'ещё {count}',
   'blocks.listLabel': 'Список блоков. Стрелки — перемещение, Enter — открыть.',
 
   // Import

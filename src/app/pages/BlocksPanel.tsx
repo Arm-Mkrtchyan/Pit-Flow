@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BlockList, BlockModal } from '../../features/blocks';
+import { BlockList, BlockModal, DependencyDrawer } from '../../features/blocks';
 import { ImportButton, PasteBlocksTarget, PasteBlocksZone } from '../../features/import';
 import { useAppStore } from '../../store';
 import styles from '../AppLayout.module.css';
@@ -20,6 +20,7 @@ export function BlocksPanel({ extra }: { extra?: ReactNode }) {
         <BlockList empty={<PasteBlocksZone />} />
       </PasteBlocksTarget>
       <BlockModal />
+      <DependencyDrawer />
     </div>
   );
 }

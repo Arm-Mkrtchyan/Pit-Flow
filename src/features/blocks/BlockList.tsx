@@ -14,6 +14,7 @@ import { useElementHeight } from '../../shared/ui/useElementHeight';
 import { useAppStore } from '../../store';
 import { BlockListItem, type DepMark } from './BlockListItem';
 import { useDependencyEditor } from './useDependencyEditor';
+import { useBlockFilters } from './useBlockFilters';
 import {
   buildBlockViews,
   useBlockListView,
@@ -21,6 +22,7 @@ import {
   type ClassFilter,
   type ListRow,
   type SortKey,
+  type StatusFilter,
 } from './useBlockListView';
 import styles from './BlockList.module.css';
 
@@ -45,21 +47,19 @@ export function BlockList({ empty }: { empty?: ReactNode } = {}) {
   const markOf = (id: string): DepMark | undefined =>
     !dep.on ? undefined : id === dep.child ? 'selected' : depParents.has(id) ? 'parent' : undefined;
 
-  const [filters, setFilters] = useState<BlockFilters>({
-    search: '',
-    materials: [],
-    cls: 'all',
-    sort: 'id',
-  });
-  const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(new Set());
+  const filters = useBlockFilters((s) => s.filters);
+  const setFilter = useBlockFilters((s) => s.setFilter);
+  const collapsed = useBlockFilters((s) => s.collapsed);
+  const toggle = useBlockFilters((s) => s.toggleGroup);
   const [active, setActive] = useState(0);
+  const setDepsOpen = useBlockFilters((s) => s.setDepsOpen);
   /** The current item is highlighted only while focus is in the list (not after leaving it). */
   const [listFocused, setListFocused] = useState(false);
 
   const views = useMemo(() => buildBlockViews(blocks, inputs, cutoff), [blocks, inputs, cutoff]);
   // Dependency mode hides the filters and shows every block; the filters return afterwards.
   const effectiveFilters = useMemo<BlockFilters>(
-    () => (depOn ? { ...filters, search: '', materials: [], cls: 'all' } : filters),
+    () => (depOn ? { ...filters, search: '', materials: [], cls: 'all', status: 'all' } : filters),
     [depOn, filters],
   );
   const { rows, shown } = useBlockListView(views, effectiveFilters, collapsed);
@@ -70,29 +70,21 @@ export function BlockList({ empty }: { empty?: ReactNode } = {}) {
   const height = useElementHeight(boxRef);
   const activeIndex = Math.min(active, Math.max(rows.length - 1, 0));
 
-  const toggle = useCallback((elevation: number) => {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(elevation)) next.delete(elevation);
-      else next.add(elevation);
-      return next;
-    });
-  }, []);
-
+  /** `additive` (Ctrl/⌘): in dependency mode, add or remove an extra parent. */
   const activate = useCallback(
-    (row: ListRow | undefined) => {
+    (row: ListRow | undefined, additive = false) => {
       if (!row) return;
       if (row.type === 'header') toggle(row.elevation);
-      else if (depOn) depPick(row.view.block.id);
+      else if (depOn) depPick(row.view.block.id, additive);
       else openBlock(row.view.block.id);
     },
     [toggle, openBlock, depOn, depPick],
   );
 
   const onOpen = useCallback(
-    (index: number) => {
+    (index: number, additive = false) => {
       setActive(index);
-      activate(rows[index]);
+      activate(rows[index], additive);
     },
     [rows, activate],
   );
@@ -120,12 +112,11 @@ export function BlockList({ empty }: { empty?: ReactNode } = {}) {
       focusIndex(target);
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      activate(rows[activeIndex]);
+      activate(rows[activeIndex], e.ctrlKey || e.metaKey);
     }
   };
 
-  const update = <K extends keyof BlockFilters>(key: K, value: BlockFilters[K]) =>
-    setFilters((f) => ({ ...f, [key]: value }));
+  const update = setFilter;
 
   return (
     <div className={styles.root}>
@@ -161,32 +152,55 @@ export function BlockList({ empty }: { empty?: ReactNode } = {}) {
               }))}
             />
           </Space.Compact>
-          <Segmented<ClassFilter>
-            block
-            size="small"
-            value={filters.cls}
-            onChange={(v) => update('cls', v)}
-            options={[
-              { value: 'all', label: t('class.all') },
-              { value: 'ore', label: t('class.ore') },
-              { value: 'waste', label: t('class.waste') },
-            ]}
-          />
+          <div className={styles.filterRow}>
+            <Segmented<ClassFilter>
+              size="small"
+              className={styles.grow}
+              block
+              value={filters.cls}
+              onChange={(v) => update('cls', v)}
+              aria-label={t('blocks.classFilter')}
+              options={[
+                { value: 'all', label: t('class.all') },
+                { value: 'ore', label: t('class.ore') },
+                { value: 'waste', label: t('class.waste') },
+              ]}
+            />
+            <Select<StatusFilter>
+              size="small"
+              value={filters.status}
+              onChange={(v) => update('status', v)}
+              aria-label={t('blocks.statusFilter')}
+              popupMatchSelectWidth={false}
+              style={{ width: 128 }}
+              options={(['all', 'available', 'locked', 'exhausted'] as const).map((k) => ({
+                value: k,
+                label: t(`blocks.status.${k}`),
+              }))}
+            />
+          </div>
         </>
       )}
       {blocks.length > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Typography.Text type="secondary">
+        <div className={styles.countRow}>
+          <Typography.Text type="secondary" className={styles.count}>
             {t('blocks.count', { shown, total: blocks.length })}
           </Typography.Text>
-          <Button
-            size="small"
-            type={dep.on ? 'primary' : 'default'}
-            aria-pressed={dep.on}
-            onClick={() => setDepEditing(!dep.on)}
-          >
-            {dep.on ? t('blocks.dep.done') : t('blocks.dep.mode')}
-          </Button>
+          <Space size={4}>
+            {!dep.on && (
+              <Button size="small" onClick={() => setDepsOpen(true)}>
+                {t('deps.open')}
+              </Button>
+            )}
+            <Button
+              size="small"
+              type={dep.on ? 'primary' : 'default'}
+              aria-pressed={dep.on}
+              onClick={() => setDepEditing(!dep.on)}
+            >
+              {dep.on ? t('blocks.dep.done') : t('blocks.dep.mode')}
+            </Button>
+          </Space>
         </div>
       )}
       {dep.on && (

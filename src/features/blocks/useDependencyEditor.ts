@@ -7,8 +7,9 @@ import { formatChain } from './dependencyGraph';
 
 /**
  * Dependency mode of the block list: the first block clicked is selected, the next one becomes
- * its parent (replacing the old one; clicking the current parent removes the dependency).
- * Esc clears the selection, a second Esc leaves the mode.
+ * its parent (replacing the old ones; clicking a current parent removes the dependency).
+ * Ctrl/⌘+click adds another parent (all parents must be extracted — AND) or removes one, and
+ * keeps the block selected. Esc clears the selection, a second Esc leaves the mode.
  */
 export function useDependencyEditor() {
   const { message } = App.useApp();
@@ -28,7 +29,7 @@ export function useDependencyEditor() {
   }, [on]);
 
   const pick = useCallback(
-    (id: BlockId) => {
+    (id: BlockId, additive = false) => {
       const s = useAppStore.getState();
       const c = s.depChild;
       if (c === null) {
@@ -40,8 +41,27 @@ export function useDependencyEditor() {
         return;
       }
       const current = s.userInputs[c]?.dependsOn ?? [];
+      if (additive) {
+        const removing = current.includes(id);
+        const next = removing ? current.filter((p) => p !== id) : [...current, id];
+        const result = s.setDependsOn(c, next);
+        if (!result.ok) {
+          void message.error(t('blockModal.cycle', { chain: formatChain(result.cycle) }));
+          return;
+        }
+        void message.success(
+          removing
+            ? t('blocks.dep.removed', { child: c, parent: id })
+            : t('blocks.dep.added', { child: c, parents: next.join(', ') }),
+        );
+        return; // stay on this block to add more parents
+      }
       if (current.includes(id)) {
-        s.setDependsOn(c, []);
+        // Only this parent; others (Ctrl/⌘+click) stay.
+        s.setDependsOn(
+          c,
+          current.filter((p) => p !== id),
+        );
         void message.info(t('blocks.dep.removed', { child: c, parent: id }));
         s.setDepChild(null);
         return;

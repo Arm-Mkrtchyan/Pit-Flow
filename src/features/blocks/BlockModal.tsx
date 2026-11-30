@@ -50,7 +50,7 @@ function BlockModalContent({ block, input }: { block: Block; input: BlockUserInp
 
   const [remaining, setRemainingDraft] = useState<number | null>(input.remaining);
   const [dailyMax, setDailyMaxDraft] = useState<number | null>(input.dailyMax ?? null);
-  const [parent, setParent] = useState<BlockId | undefined>(input.dependsOn[0]);
+  const [parents, setParents] = useState<BlockId[]>(input.dependsOn);
   // Current grades of the remaining material (file values, or recalculated from actuals / edited).
   const [grades, setGradesDraft] = useState<GradeDraft>(() => {
     const current = effectiveBlock(block, input);
@@ -65,8 +65,8 @@ function BlockModalContent({ block, input }: { block: Block; input: BlockUserInp
 
   const graph = useMemo(() => graphFromInputs(userInputs), [userInputs]);
   const cycle = useMemo(
-    () => (parent ? findCycleIfSet(graph, block.id, [parent]) : null),
-    [graph, block.id, parent],
+    () => (parents.length > 0 ? findCycleIfSet(graph, block.id, parents) : null),
+    [graph, block.id, parents],
   );
   const children = useMemo(() => childrenOf(graph, block.id), [graph, block.id]);
 
@@ -130,7 +130,9 @@ function BlockModalContent({ block, input }: { block: Block; input: BlockUserInp
       </Space>
     );
   };
-  const parentRemaining = parent ? (userInputs[parent]?.remaining ?? 0) : 0;
+  // Parents that still hold stock keep this block locked (all parents must be extracted).
+  const holding = parents.filter((p) => (userInputs[p]?.remaining ?? 0) > 0);
+  const parentRemaining = holding.reduce((sum, p) => sum + (userInputs[p]?.remaining ?? 0), 0);
   const remainingValid = remaining !== null && remaining >= 0 && remaining <= block.weight;
   const dailyMaxValid = dailyMax === null || dailyMax > 0;
   const canSave = remainingValid && dailyMaxValid && cycle === null;
@@ -138,7 +140,7 @@ function BlockModalContent({ block, input }: { block: Block; input: BlockUserInp
   const close = () => openBlock(null);
   const save = () => {
     if (!canSave) return;
-    const result = setDependsOn(block.id, parent ? [parent] : []);
+    const result = setDependsOn(block.id, parents);
     if (!result.ok) return; // cycle shown inline; should not happen since canSave checked it
     setRemaining(block.id, remaining);
     setDailyMax(block.id, dailyMax);
@@ -287,13 +289,14 @@ function BlockModalContent({ block, input }: { block: Block; input: BlockUserInp
           validateStatus={cycle ? 'error' : undefined}
           style={{ marginTop: 24 }}
         >
-          <Select<BlockId>
+          <Select<BlockId[]>
+            mode="multiple"
             showSearch
             allowClear
             optionFilterProp="label"
             placeholder={t('blockModal.dependencyNone')}
-            value={parent}
-            onChange={setParent}
+            value={parents}
+            onChange={setParents}
             options={options}
             aria-label={t('blockModal.dependency')}
           />
@@ -309,11 +312,18 @@ function BlockModalContent({ block, input }: { block: Block; input: BlockUserInp
             }
           />
         )}
-        {!cycle && parent && parentRemaining > 0 && (
+        {!cycle && holding.length > 0 && (
           <Alert
             type="info"
             showIcon
-            message={t('blockModal.lockedNow', { remaining: fmtTonnes(parentRemaining) })}
+            message={
+              holding.length === 1
+                ? t('blockModal.lockedNow', { remaining: fmtTonnes(parentRemaining) })
+                : t('blockModal.lockedNowMany', {
+                    parents: holding.join(', '),
+                    remaining: fmtTonnes(parentRemaining),
+                  })
+            }
           />
         )}
       </Form>

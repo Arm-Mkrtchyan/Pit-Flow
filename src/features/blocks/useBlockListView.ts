@@ -6,11 +6,18 @@ import { compareBlocks } from '../../shared/utils/ids';
 
 export type SortKey = 'id' | 'remaining' | 'cu' | 'mo' | 'eq';
 export type ClassFilter = BlockClass | 'all';
+/**
+ * Availability: exhausted (no stock left), locked (a parent still holds stock — the same rule as
+ * the "locked" tag), otherwise available.
+ */
+export type BlockStatus = 'available' | 'locked' | 'exhausted';
+export type StatusFilter = BlockStatus | 'all';
 
 export interface BlockFilters {
   search: string;
   materials: string[];
   cls: ClassFilter;
+  status: StatusFilter;
   sort: SortKey;
 }
 
@@ -23,6 +30,7 @@ export interface BlockView {
   dependsOn: BlockId[];
   /** Parents that still hold stock (block cannot be used yet). */
   lockedBy: BlockId[];
+  status: BlockStatus;
 }
 
 export type ListRow =
@@ -41,13 +49,15 @@ export function buildBlockViews(
     const block = effectiveBlock(fileBlock, input);
     const remaining = input?.remaining ?? block.weight;
     const lockedBy = (input?.dependsOn ?? []).filter((p) => (inputs[p]?.remaining ?? 0) > EPS);
+    const exhausted = remaining <= EPS;
     return {
       block,
       cls: classifyBlock(block, oreCutoffEq),
       remaining,
-      exhausted: remaining <= EPS,
+      exhausted,
       dependsOn: input?.dependsOn ?? [],
       lockedBy,
+      status: exhausted ? 'exhausted' : lockedBy.length > 0 ? 'locked' : 'available',
     };
   });
 }
@@ -79,7 +89,8 @@ export function useBlockListView(
       (v) =>
         (q === '' || v.block.id.toLowerCase().includes(q)) &&
         (filters.materials.length === 0 || filters.materials.includes(v.block.material)) &&
-        (filters.cls === 'all' || v.cls === filters.cls),
+        (filters.cls === 'all' || v.cls === filters.cls) &&
+        (filters.status === 'all' || v.status === filters.status),
     );
 
     const byElevation = new Map<number, BlockView[]>();

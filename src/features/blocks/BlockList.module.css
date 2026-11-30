@@ -48,3 +48,51 @@
   line-height: 18px;
   padding-inline: 5px;
 }
+.filterRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.depTag {
+  cursor: pointer;
+  margin-block: 1px;
+}
+.depRow {
+  cursor: pointer;
+}
+.depRowSelected {
+  cursor: pointer;
+}
+.depRowSelected > td {
+  background: var(--pf-primary-bg) !important;
+}
+.depGraph {
+  padding: 8px 12px;
+  border: 1px solid var(--pf-border);
+  border-radius: 6px;
+}
+.depGraphScroll {
+  overflow-x: auto;
+}
+.depNode {
+  cursor: pointer;
+  outline: none;
+}
+.depNode:focus-visible rect:first-of-type {
+  stroke: var(--pf-primary);
+  stroke-width: 3;
+}
+.countRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.count {
+  white-space: nowrap;
+}

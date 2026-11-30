@@ -54,3 +54,13 @@ reserve accounting, acceptance/undo rules) are not changed.
 - Charts (`ScheduleCharts.tsx`, lazy; chart.js shared chunk with Benchline): ore per day vs target and tolerance band, Cu / Mo vs targets, ore + waste stacked. Solver output only; labelled as calculated, the grid is the table equivalent.
 - `useSolve`: one run at a time (second click ignored while a run exists), run ids — a result or error of a run that is no longer current is dropped; edits during a run still make the result stale via the input hash (`useIsStale`). Screen-reader live status (phase while running, then status and stale). Solver statuses and warnings unchanged; there is no "infeasible" state because targets are soft.
 - Main chunk 1 704.73 kB (530.31 kB gzip) after phases 1–3; Benchline chunk 89 kB, chart.js 204 kB lazy shared chunk.
+
+## Phase 4 — blocks and dependencies
+
+- Availability filter (Available / Locked / Exhausted) with the same rule as the existing "locked" tag (a parent still holds stock); filters and collapsed groups live in a non-persisted store (`useBlockFilters`), so they survive a language switch.
+- Multiple parents (AND), which the model and store already supported: the block dialog has a multi-select validated with `findCycleIfSet` (cycle chain shown, Save disabled); dependency mode keeps click = replace parent, Ctrl/⌘+click adds or removes an extra parent; clicking a current parent removes only that parent (it used to clear all).
+- Dependencies drawer (`DependencyDrawer.tsx`): release rule explained with the configured threshold; searchable table (material, remaining, availability, depends on, required by — tags select a block); SVG neighbourhood of the selected block (up to 3 levels of prerequisites above and dependents below, arrows prerequisite → dependent, focusable nodes, "+N more" beyond 8 per level). Editing opens the existing block dialog. Rendered outside the block list's paste target so a paste in the drawer can never start a block import.
+- `BlockListItem` uses `forwardRef` (fixes the virtual-list ref warning).
+- Import: unchanged (see deviations table).
+- Checked in headless Chrome: set parent, Ctrl+click second parent, cycle refused with chain, Locked filter, dialog shows both parents and held tonnes, drawer table + graph (light/dark), paste inside the drawer ignored.
+- Pre-existing dev warning: antd `InputNumber addonAfter` deprecation in `BlockModal` — phase 7.
