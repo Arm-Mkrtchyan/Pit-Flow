@@ -40,14 +40,17 @@ export function ExportButtons() {
 
   return (
     <Tooltip title={stale ? t('export.staleHint') : undefined}>
-      <Space.Compact>
-        <Button size="small" onClick={() => void run('csv')} loading={busy}>
-          {t('export.csv')}
-        </Button>
-        <Button size="small" onClick={() => void run('xlsx')} loading={busy}>
-          {t('export.xlsx')}
-        </Button>
-      </Space.Compact>
+      {/* A plain element for the tooltip to attach to (Space.Compact has no ref). */}
+      <span style={{ display: 'inline-flex' }}>
+        <Space.Compact>
+          <Button size="small" onClick={() => void run('csv')} loading={busy}>
+            {t('export.csv')}
+          </Button>
+          <Button size="small" onClick={() => void run('xlsx')} loading={busy}>
+            {t('export.xlsx')}
+          </Button>
+        </Space.Compact>
+      </span>
     </Tooltip>
   );
 }

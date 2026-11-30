@@ -87,3 +87,27 @@ Measured, not estimated. Production builds of `main` (exported with `git archive
 - Selection moves re-render only the cells whose state changes (separate store), hence ~0.3 ms.
 - No virtualisation: not needed at these sizes.
 - Scenarios: deferred (see deviations).
+
+## Phase 7 — accessibility and responsive polish
+
+- Contrast measured on the real theme tokens (`theme.getDesignToken`, WCAG formula), both modes. Failing pairs fixed: light error text 3.3 → 5.6:1 (#CF1322), light warning text 1.9 → 6.8:1 (#874D00, warning backgrounds pinned to the usual light yellows), tertiary / label text 3.4 → 5.4:1 (light) and 4.4 → 6.3:1 (dark), dark error text 3.8 → 4.8:1. All text pairs used by the app now meet AA (≥ 4.5:1); primary buttons 5.8:1 (light) / 6.8:1 (dark). Not changed: input placeholders (antd default).
+- Day headers: the header cell itself is the button. Before, antd's hidden measure row duplicated the focusable title (every day header was tabbable twice, inside an `aria-hidden` row).
+- Grid ARIA: the table is `role="grid"`, label cells `rowheader`, the focusable cell div is the `gridcell` (its td is presentational).
+- Below 1000 px the page tabs become a select (they overflowed at 768 px).
+- `ExportButtons`: tooltip attaches to a plain element (fixes the `findDOMNode` warning).
+- Checked in headless Chrome: keyboard tab order (toolbar → grid toolbar → day headers once each → grid, Tab leaves the grid at the row end), visible focus ring, 1024×768 and 768×1024 (no page-level horizontal scroll, no clipped controls, side panels as drawers), 1440×900 and 1920×1080 light/dark.
+
+## Summary
+
+**Done:** phases 0–7 above. **Deferred:** scenarios (separate feature). **Not done by decision:** automated tests, audit / screenshot folders (CLAUDE.md), new dependencies.
+
+**Known limitations / follow-ups**
+
+- antd deprecation warning in dev: `InputNumber addonAfter` (BlockModal, SettingsDrawer, ApplyAllPopover, DayExceptionModal) — still works; switch to `Space.Compact` or `suffix` separately.
+- Benchline source files are not Prettier-formatted (pre-existing; kept verbatim from the standalone app).
+- Main chunk is above Vite's 500 kB warning (pre-existing; 1 670 → ~1 705 kB, +2 %).
+- A target edit costs ~16 ms instead of ~7 ms (phase 6), within one frame.
+
+**Persistence:** store v15 adds `themePref` and `layout` (defaults only). Older builds ignore the two keys, so data stays readable after switching back. Draft target history, block-list filters and grid selection are in memory only.
+
+**Rollback:** the work is on branch `ui-redesign` (one commit per phase); not merging it, or reverting individual phase commits, restores the previous UI. No data migration needs undoing.

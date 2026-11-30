@@ -9,7 +9,18 @@ export type ThemeMode = 'light' | 'dark';
  */
 const PALETTE: Record<
   ThemeMode,
-  { canvas: string; surface: string; border: string; text: string; muted: string; primary: string }
+  {
+    canvas: string;
+    surface: string;
+    border: string;
+    text: string;
+    muted: string;
+    /** Labels, hints (antd "tertiary" text). */
+    subtle: string;
+    primary: string;
+    error: string;
+    warning: string;
+  }
 > = {
   light: {
     canvas: '#F5F7FA',
@@ -17,7 +28,11 @@ const PALETTE: Record<
     border: '#DCE2EA',
     text: '#182230',
     muted: '#526174',
+    subtle: '#5F6B7C',
     primary: '#8A5B20',
+    // antd defaults #ff4d4f / #faad14 are 3.3:1 / 1.9:1 on white, below AA for text.
+    error: '#CF1322',
+    warning: '#874D00',
   },
   dark: {
     canvas: '#10151E',
@@ -25,7 +40,10 @@ const PALETTE: Record<
     border: '#303B4A',
     text: '#E2E8F0',
     muted: '#A8B5C7',
+    subtle: '#94A3B8',
     primary: '#E9AA54',
+    error: '#FF7875',
+    warning: '#D89614',
   },
 };
 
@@ -48,6 +66,18 @@ export function buildTheme(mode: ThemeMode): ThemeConfig {
       colorSplit: p.border,
       colorText: p.text,
       colorTextSecondary: p.muted,
+      colorTextTertiary: p.subtle,
+      colorError: p.error,
+      colorWarning: p.warning,
+      // The darker light-mode warning seed would derive greyish backgrounds: keep the usual
+      // light yellows for backgrounds and borders (status cells, alerts, tags).
+      ...(mode === 'light'
+        ? {
+            colorWarningBg: '#FFFBE6',
+            colorWarningBgHover: '#FFF1B8',
+            colorWarningBorder: '#FFE58F',
+          }
+        : {}),
       fontFamily: FONT_FAMILY,
       fontSize: 13,
       borderRadius: 6,

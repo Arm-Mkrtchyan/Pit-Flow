@@ -278,39 +278,44 @@ export function ScheduleTable() {
         key: date,
         width: DAY_COL_WIDTH,
         align: 'right' as const,
+        // The header cell itself is the button (not an element in the title): antd also renders
+        // titles into a hidden measure row, where a focusable element would be tabbable twice.
         title: (
-          <div
-            className={`${styles.dayHeader} ${weekend ? styles.weekend : ''} ${hasDay ? styles.dayButton : ''}`}
-            role={hasDay ? 'button' : undefined}
-            tabIndex={hasDay ? 0 : undefined}
-            aria-label={hasDay ? t('drawer.open', { date: dateLabel }) : undefined}
-            onClick={hasDay ? () => setDrawerDate(date) : undefined}
-            onKeyDown={
-              hasDay
-                ? (e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setDrawerDate(date);
-                    }
-                  }
-                : undefined
-            }
-          >
+          <div className={`${styles.dayHeader} ${weekend ? styles.weekend : ''}`}>
             <span>{d.format('DD.MM')}</span>
             <small>{d.format('ddd')}</small>
           </div>
         ),
+        onHeaderCell: () =>
+          hasDay
+            ? ({
+                className: styles.dayButton,
+                role: 'button',
+                tabIndex: 0,
+                'aria-label': t('drawer.open', { date: dateLabel }),
+                onClick: () => setDrawerDate(date),
+                onKeyDown: (e: React.KeyboardEvent) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setDrawerDate(date);
+                  }
+                },
+              } as HTMLAttributes<HTMLElement>)
+            : {},
         onCell: (row: TableRow) => {
           if (row.kind === 'section') return { className: styles.section };
           if (row.kind === 'result' && result) {
             return {
               className: styles.gridTd,
-              role: 'gridcell',
+              role: 'presentation',
               style: { background: colors[result.rows[row.desc.key].status] },
             } as HTMLAttributes<HTMLElement>;
           }
           if (row.kind === 'target' || row.kind === 'result' || row.kind === 'info') {
-            return { className: styles.gridTd, role: 'gridcell' } as HTMLAttributes<HTMLElement>;
+            return {
+              className: styles.gridTd,
+              role: 'presentation',
+            } as HTMLAttributes<HTMLElement>;
           }
           if (row.kind === 'alloc') {
             const open = () =>

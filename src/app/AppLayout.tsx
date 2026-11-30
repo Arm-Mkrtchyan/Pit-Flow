@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Button, Drawer, Layout, Segmented, Tooltip, Typography } from 'antd';
+import { Button, Drawer, Layout, Segmented, Select, Tooltip, Typography } from 'antd';
 import { t } from '../shared/i18n/t';
 import { WIDE_QUERY } from '../shared/layout';
 import { useMediaQuery } from '../shared/ui/useMediaQuery';
@@ -17,6 +17,8 @@ const { Header, Sider, Content } = Layout;
 
 /** Below this width the page tabs use the small size so they fit next to the controls. */
 const ROOMY = '(min-width: 1280px)';
+/** Below this width the page tabs do not fit at all: a select instead. */
+const TABS_FIT = '(min-width: 1000px)';
 
 interface AppLayoutProps {
   page: PageId;
@@ -30,6 +32,7 @@ export function AppLayout({ page, children }: AppLayoutProps) {
   const headerRef = useInert<HTMLElement>(dim);
   const mode = useThemeMode();
   const roomy = useMediaQuery(ROOMY);
+  const tabsFit = useMediaQuery(TABS_FIT);
   return (
     <Layout className={styles.root}>
       <Header ref={headerRef} className={styles.header} style={dimmedStyle(dim)}>
@@ -46,12 +49,24 @@ export function AppLayout({ page, children }: AppLayoutProps) {
           </Typography.Text>
         ) : (
           <nav aria-label={t('layout.nav')} className={styles.nav}>
-            <Segmented<PageId>
-              size={roomy ? 'middle' : 'small'}
-              value={page}
-              onChange={navigate}
-              options={PAGES.map((p) => ({ value: p.id, label: t(p.titleKey) }))}
-            />
+            {tabsFit ? (
+              <Segmented<PageId>
+                size={roomy ? 'middle' : 'small'}
+                value={page}
+                onChange={navigate}
+                options={PAGES.map((p) => ({ value: p.id, label: t(p.titleKey) }))}
+              />
+            ) : (
+              <Select<PageId>
+                size="small"
+                value={page}
+                onChange={navigate}
+                aria-label={t('layout.nav')}
+                popupMatchSelectWidth={false}
+                style={{ minWidth: 180 }}
+                options={PAGES.map((p) => ({ value: p.id, label: t(p.titleKey) }))}
+              />
+            )}
           </nav>
         )}
         <div className={styles.headerRight}>
