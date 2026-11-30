@@ -32,17 +32,19 @@ export const en = {
     'Open-pit life-of-mine scheduling from a Surpac or Vulcan block model: pushbacks, benches, capacities, economics and NPV. Also a Surpac DTM viewer with blast block volumes and tonnes.',
   'deviation.plan.title': '1. Mining plan',
   'deviation.plan.hint':
-    'Workbook «План горных работ … на период …» (sheets «Блоки CuEq» and «Блоки CuEq ниже порога»): planned tonnes per block and date. Names with «wd» are overburden, «mf» ore to the crusher, «mf» with «osp» ore to an OSP stockpile, «osp8»/«osp9» stockpile reclaim to the crusher.',
+    'Weekly plan «План горных работ … на период …» (sheets «Блоки CuEq» and «Блоки CuEq ниже порога») or monthly plan «План горных работ … на <month>» (one sheet, a «влж. т» row per block and date): planned tonnes per block and date. Names with «wd» are overburden, «mf» ore to the crusher, «mf» with «osp» ore to an OSP stockpile, «osp8»/«osp9» stockpile reclaim to the crusher, «Руда из склада LG» LG stockpile ore to the crusher (actual blocks with «LG» in the name); dump haulage is skipped.',
   'deviation.plan.upload': 'Upload plan',
   'deviation.plan.summary': 'Period {period} · {blocks} blocks',
   'deviation.plan.notFound':
-    'Sheets «Блоки CuEq» / «Блоки CuEq ниже порога» with a «Блок» column were not found.',
+    'Neither the weekly plan sheets «Блоки CuEq» / «Блоки CuEq ниже порога» with a «Блок» column nor a monthly plan sheet with an «ед.изм.» header and block rows were found.',
   'deviation.actuals.title': '2. Plan and actual data',
   'deviation.actuals.hint':
     "Geologist's workbook (sheet «Добыча Руды»): Պլան rows are the work order, Փաստ rows the actual. Ore extraction → crusher, Հանքաքարի Պահեստ (OSP) → stockpiles, Մակաբացում → overburden.",
   'deviation.actuals.upload': 'Upload actual data',
   'deviation.actuals.summary': 'Actual data: {period}',
   'deviation.needBoth': 'Upload both files to see the deviations.',
+  'deviation.range.label': 'Period',
+  'deviation.range.all': 'Whole plan period',
   'deviation.download': 'Download Excel',
   'deviation.legend':
     'Execution = actual − order / plan; red when below. «—»: no actual data for the date yet.',
@@ -61,8 +63,8 @@ export const en = {
   'deviation.subtotal.ore': 'Ore total',
   'deviation.subtotal.overburden': 'Overburden total',
   'deviation.total': 'Total',
-  'deviation.export.title': 'Execution of extraction orders {period}',
-  'deviation.export.sheet': 'Deviation',
+  'deviation.export.title.ore': 'Execution of ore extraction orders {period}',
+  'deviation.export.title.overburden': 'Execution of overburden removal orders {period}',
   'deviation.export.file': 'Deviation {period}',
   'resources.actuals.title': '1. Actual data',
   'resources.actuals.hint':

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { App } from 'antd';
+import { create } from 'zustand';
 import { t } from '../../shared/i18n/t';
 import { ActualsFormatError, parseActualsWorkbook, type ParsedActuals } from '../actuals';
 import { downloadBlob } from '../export';
@@ -11,14 +12,24 @@ import {
 } from './resourceCsv';
 import { actualTotals } from './totals';
 
+interface ResourceFiles {
+  actuals: { name: string; parsed: ParsedActuals } | null;
+  resource: { name: string; file: ResourceFile } | null;
+}
+
 /**
- * State of the resource page: the actual workbook and the resource file, held in memory only
- * (re-upload after a reload). The updated file is derived from both.
+ * Uploaded files, kept outside the React tree so they survive the remount on a language switch.
+ * In memory only, not persisted (re-upload after a reload).
  */
+const useFiles = create<ResourceFiles>()(() => ({ actuals: null, resource: null }));
+const setActuals = (actuals: ResourceFiles['actuals']) => useFiles.setState({ actuals });
+const setResource = (resource: ResourceFiles['resource']) => useFiles.setState({ resource });
+
+/** State of the resource page: the actual workbook and the resource file; the updated file is derived from both. */
 export function useResources() {
   const { message } = App.useApp();
-  const [actuals, setActuals] = useState<{ name: string; parsed: ParsedActuals } | null>(null);
-  const [resource, setResource] = useState<{ name: string; file: ResourceFile } | null>(null);
+  const actuals = useFiles((s) => s.actuals);
+  const resource = useFiles((s) => s.resource);
   const [loading, setLoading] = useState<'actuals' | 'resource' | null>(null);
 
   const fail = useCallback(

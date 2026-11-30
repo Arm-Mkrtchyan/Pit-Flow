@@ -1,14 +1,32 @@
 import { useMemo } from 'react';
-import { Button, Card, Col, Empty, Row, Space, Table, Typography, Upload, theme } from 'antd';
+import {
+  Button,
+  Card,
+  Col,
+  DatePicker,
+  Empty,
+  Row,
+  Space,
+  Table,
+  Tabs,
+  Typography,
+  Upload,
+  theme,
+} from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { t } from '../../shared/i18n/t';
 import { fmtInt, fmtSignedInt } from '../../shared/format';
 import { STICKY_HEADER } from '../../shared/layout';
-import { fromIso } from '../calendar';
-import { categoryView, rowLabelKey, shows, type Execution } from './compute';
-import { DEVIATION_CATEGORIES, type DeviationCategory, type DeviationRow } from './types';
+import { fromIso, toIso } from '../calendar';
+import { categoryView, rowLabelKey, type Execution } from './compute';
+import {
+  DEVIATION_SECTIONS,
+  SECTION_CATEGORIES,
+  type DeviationCategory,
+  type DeviationRow,
+  type DeviationSection,
+} from './types';
 import { useDeviation } from './useDeviation';
-import styles from './DeviationPanel.module.css';
 
 const fmtDate = (d: string) => fromIso(d).format('DD.MM.YYYY');
 /** Zero tonnes are shown as "-", like the planners' report. */
@@ -20,21 +38,25 @@ const GROUP_KEY: Record<DeviationCategory, `deviation.group.${DeviationCategory}
   overburden: 'deviation.group.overburden',
 };
 
+const SECTION_KEY: Record<DeviationSection, `deviation.section.${DeviationSection}`> = {
+  ore: 'deviation.section.ore',
+  overburden: 'deviation.section.overburden',
+};
+
 function ExecCell({ e, danger }: { e: Execution | null; danger: string }) {
   if (!e) return null;
   const color = e.diff < -0.5 ? danger : undefined;
   return <span style={{ color, fontWeight: 600 }}>{fmtSignedInt(e.diff)}</span>;
 }
 
-/** Deviation calculation: weekly plan + plan/actual workbook → order / plan / actual by block. */
-export function DeviationPanel() {
-  const { plan, actuals, loading, loadPlan, loadActuals, rows, download } = useDeviation();
+/** One section's table (ore or overburden): only that section's category groups. */
+function SectionTable({ section, rows }: { section: DeviationSection; rows: DeviationRow[] }) {
   const { token } = theme.useToken();
+  const categories = SECTION_CATEGORIES[section];
 
   // Date cell spans the block rows and the subtotal of its date.
   const dateSpan = useMemo(() => {
     const span = new Map<string, number>();
-    if (!rows) return span;
     let i = 0;
     while (i < rows.length) {
       const r = rows[i];
@@ -49,7 +71,7 @@ export function DeviationPanel() {
   }, [rows]);
 
   const columns = useMemo<ColumnsType<DeviationRow>>(() => {
-    const groups = DEVIATION_CATEGORIES.map((c) => ({
+    const groups = categories.map((c) => ({
       key: c,
       title: t(GROUP_KEY[c]),
       children: [
@@ -58,44 +80,39 @@ export function DeviationPanel() {
           title: t('deviation.sub.order'),
           width: 92,
           align: 'right' as const,
-          render: (_: unknown, r: DeviationRow) =>
-            shows(r, c) ? tonnes(categoryView(r, c).order) : null,
+          render: (_: unknown, r: DeviationRow) => tonnes(categoryView(r, c).order),
         },
         {
           key: `${c}-plan`,
           title: t('deviation.sub.plan'),
           width: 92,
           align: 'right' as const,
-          render: (_: unknown, r: DeviationRow) =>
-            shows(r, c) ? tonnes(categoryView(r, c).plan) : null,
+          render: (_: unknown, r: DeviationRow) => tonnes(categoryView(r, c).plan),
         },
         {
           key: `${c}-fact`,
           title: t('deviation.sub.fact'),
           width: 92,
           align: 'right' as const,
-          render: (_: unknown, r: DeviationRow) =>
-            shows(r, c) ? tonnes(categoryView(r, c).fact) : null,
+          render: (_: unknown, r: DeviationRow) => tonnes(categoryView(r, c).fact),
         },
         {
           key: `${c}-execOrder`,
           title: t('deviation.sub.execOrder'),
           width: 96,
           align: 'right' as const,
-          render: (_: unknown, r: DeviationRow) =>
-            shows(r, c) ? (
-              <ExecCell e={categoryView(r, c).execOrder} danger={token.colorError} />
-            ) : null,
+          render: (_: unknown, r: DeviationRow) => (
+            <ExecCell e={categoryView(r, c).execOrder} danger={token.colorError} />
+          ),
         },
         {
           key: `${c}-execPlan`,
           title: t('deviation.sub.execPlan'),
           width: 96,
           align: 'right' as const,
-          render: (_: unknown, r: DeviationRow) =>
-            shows(r, c) ? (
-              <ExecCell e={categoryView(r, c).execPlan} danger={token.colorError} />
-            ) : null,
+          render: (_: unknown, r: DeviationRow) => (
+            <ExecCell e={categoryView(r, c).execPlan} danger={token.colorError} />
+          ),
         },
       ],
     }));
@@ -123,7 +140,38 @@ export function DeviationPanel() {
       },
       ...groups,
     ];
-  }, [dateSpan, token.colorError]);
+  }, [categories, dateSpan, token.colorError]);
+
+  return (
+    <Table<DeviationRow>
+      size="small"
+      bordered
+      rowKey="key"
+      pagination={false}
+      dataSource={rows}
+      columns={columns}
+      scroll={{ x: 230 + categories.length * 468 }}
+      sticky={STICKY_HEADER}
+      onRow={(r) =>
+        r.kind === 'block'
+          ? {}
+          : {
+              style: {
+                fontWeight: 600,
+                background: r.kind === 'total' ? token.colorWarningBg : token.colorFillAlter,
+              },
+            }
+      }
+    />
+  );
+}
+
+/** Deviation calculation: weekly plan + plan/actual workbook → order / plan / actual by block. */
+export function DeviationPanel() {
+  const { plan, actuals, loading, loadPlan, loadActuals, range, setRange, tables, download } =
+    useDeviation();
+  const planFrom = plan?.parsed.dates[0];
+  const planTo = plan?.parsed.dates[plan.parsed.dates.length - 1];
 
   const summary = (dates: readonly string[]) =>
     dates.length > 0
@@ -190,42 +238,46 @@ export function DeviationPanel() {
         </Col>
       </Row>
 
-      {!rows ? (
+      {!tables ? (
         <Empty description={t('deviation.needBoth')} />
       ) : (
         <>
           <Space wrap>
+            <Typography.Text strong>{t('deviation.range.label')}</Typography.Text>
+            <DatePicker.RangePicker
+              format="DD.MM.YYYY"
+              aria-label={t('deviation.range.label')}
+              value={
+                range
+                  ? [fromIso(range[0]), fromIso(range[1])]
+                  : planFrom && planTo
+                    ? [fromIso(planFrom), fromIso(planTo)]
+                    : null
+              }
+              // Only dates of the plan period can be compared.
+              disabledDate={(d) => {
+                const iso = toIso(d);
+                return !planFrom || !planTo || iso < planFrom || iso > planTo;
+              }}
+              onChange={(v) => {
+                const [a, b] = v ?? [];
+                setRange(a && b ? [toIso(a), toIso(b)] : null);
+              }}
+            />
+            <Button disabled={!range} onClick={() => setRange(null)}>
+              {t('deviation.range.all')}
+            </Button>
             <Button type="primary" loading={loading === 'export'} onClick={() => void download()}>
               {t('deviation.download')}
             </Button>
             <Typography.Text type="secondary">{t('deviation.legend')}</Typography.Text>
           </Space>
-          <Table<DeviationRow>
-            size="small"
-            bordered
-            rowKey="key"
-            pagination={false}
-            dataSource={rows}
-            columns={columns}
-            scroll={{ x: 230 + DEVIATION_CATEGORIES.length * 468 }}
-            sticky={STICKY_HEADER}
-            rowClassName={(r) => (r.kind === 'section' ? (styles.sectionRow ?? '') : '')}
-            onRow={(r) =>
-              r.kind === 'block'
-                ? {}
-                : {
-                    style: {
-                      fontWeight: 600,
-                      background:
-                        r.kind === 'total'
-                          ? token.colorWarningBg
-                          : r.kind === 'section'
-                            ? token.colorPrimaryBg
-                            : token.colorFillAlter,
-                      color: r.kind === 'section' ? token.colorPrimaryText : undefined,
-                    },
-                  }
-            }
+          <Tabs
+            items={DEVIATION_SECTIONS.map((section) => ({
+              key: section,
+              label: t(SECTION_KEY[section]),
+              children: <SectionTable section={section} rows={tables[section]} />,
+            }))}
           />
         </>
       )}

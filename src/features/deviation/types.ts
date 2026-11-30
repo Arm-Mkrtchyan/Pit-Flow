@@ -4,8 +4,9 @@ import type { IsoDate } from '../../types/domain';
 export type DeviationCategory = 'crusher' | 'osp' | 'overburden';
 export const DEVIATION_CATEGORIES: readonly DeviationCategory[] = ['crusher', 'osp', 'overburden'];
 
-/** Sections of each day: ore (to the crusher and the OSP stockpiles) first, then overburden. */
+/** Separate tables (tabs / Excel sheets): ore (to the crusher and the OSP stockpiles), overburden. */
 export type DeviationSection = 'ore' | 'overburden';
+export const DEVIATION_SECTIONS: readonly DeviationSection[] = ['ore', 'overburden'];
 export const SECTION_CATEGORIES: Record<DeviationSection, readonly DeviationCategory[]> = {
   ore: ['crusher', 'osp'],
   overburden: ['overburden'],
@@ -20,10 +21,9 @@ export interface Triple {
 
 export interface DeviationRow {
   key: string;
-  /** `section`: separator row naming the section (ore / overburden) that follows. */
-  kind: 'section' | 'block' | 'subtotal' | 'total';
-  /** Section of block and subtotal rows; undefined on the grand total. */
-  section?: DeviationSection;
+  kind: 'block' | 'subtotal' | 'total';
+  /** Table the row belongs to; only that section's categories are shown. */
+  section: DeviationSection;
   /** Null on the grand total. */
   date: IsoDate | null;
   /** Block name in the actual file's style ("SS1890-48", "OSP8"); empty on total rows. */
@@ -37,6 +37,9 @@ export interface DeviationRow {
    */
   execRef?: Record<DeviationCategory, Triple>;
 }
+
+/** Deviation rows of each section's table. */
+export type DeviationTables = Record<DeviationSection, DeviationRow[]>;
 
 /** One block-date tonnage from the weekly plan file. */
 export interface PlanEntry {

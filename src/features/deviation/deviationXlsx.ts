@@ -1,17 +1,25 @@
-import type { Borders, Cell, Fill, Font, PaperSize, Worksheet } from 'exceljs';
+import type { Borders, Cell, Fill, Font, PaperSize, Workbook, Worksheet } from 'exceljs';
 import type { IsoDate } from '../../types/domain';
 import { t } from '../../shared/i18n/t';
 import { fmtSignedInt } from '../../shared/format';
 import { fromIso } from '../calendar';
 import { downloadBlob } from '../export';
-import { categoryView, rowLabelKey, shows, type Execution } from './compute';
-import { DEVIATION_CATEGORIES, type DeviationCategory, type DeviationRow } from './types';
+import { categoryView, rowLabelKey, type Execution } from './compute';
+import {
+  DEVIATION_SECTIONS,
+  SECTION_CATEGORIES,
+  type DeviationCategory,
+  type DeviationRow,
+  type DeviationSection,
+  type DeviationTables,
+} from './types';
 
 /*
- * Excel export of the deviation table, styled after the planners' "Исполнение нарядов по добыче"
- * slide: title, dark-blue group headers (Дата, Блок, three destination groups) over light-blue
- * sub-headers (Наряд, План, Факт, Вып. Наряда, Вып. Плана), bordered data, grey subtotal row per
- * date, yellow «Итого» row; a negative execution is red. Text is in the current UI language.
+ * Excel export of the deviation tables, one sheet per section (Руда, Вскрыша), styled after the
+ * planners' "Исполнение нарядов по добыче" slide: title, dark-blue group headers (Дата, Блок, the
+ * section's destination groups) over light-blue sub-headers (Наряд, План, Факт, Вып. Наряда,
+ * Вып. Плана), bordered data, grey subtotal row per date, yellow «Итого» row; a negative
+ * execution is red. Text is in the current UI language.
  */
 
 const COL = { date: 1, block: 2, group0: 3 } as const;
@@ -24,7 +32,6 @@ const HEAD_FILL = 'FF203864';
 const SUB_FILL = 'FFD9E1F2';
 const SUBTOTAL_FILL = 'FFF2F2F2';
 const TOTAL_FILL = 'FFFFE699';
-const SECTION_FILL = 'FFDDEBF7';
 const RED = 'FFFF0000';
 const BLACK = 'FF000000';
 const WHITE = 'FFFFFFFF';
@@ -33,6 +40,16 @@ const GROUP_KEY: Record<DeviationCategory, `deviation.group.${DeviationCategory}
   crusher: 'deviation.group.crusher',
   osp: 'deviation.group.osp',
   overburden: 'deviation.group.overburden',
+};
+
+const SHEET_KEY: Record<DeviationSection, `deviation.section.${DeviationSection}`> = {
+  ore: 'deviation.section.ore',
+  overburden: 'deviation.section.overburden',
+};
+
+const TITLE_KEY: Record<DeviationSection, `deviation.export.title.${DeviationSection}`> = {
+  ore: 'deviation.export.title.ore',
+  overburden: 'deviation.export.title.overburden',
 };
 
 const solid = (argb: string): Fill => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
@@ -53,7 +70,7 @@ const border = (leftMedium: boolean): Partial<Borders> => ({
 });
 
 const groupStart = (g: number) => COL.group0 + g * GROUP_WIDTH;
-const lastCol = groupStart(DEVIATION_CATEGORIES.length) - 1;
+const lastColOf = (categories: readonly DeviationCategory[]) => groupStart(categories.length) - 1;
 const shortDate = (d: IsoDate) => fromIso(d).format('DD.MM');
 
 export const deviationFileName = (dates: readonly IsoDate[]): string => {
@@ -63,7 +80,7 @@ export const deviationFileName = (dates: readonly IsoDate[]): string => {
   return `${t('deviation.export.file', { period })}.xlsx`.replace(/[\\/:*?"<>|]/g, ' ');
 };
 
-function writeHeader(ws: Worksheet) {
+function writeHeader(ws: Worksheet, categories: readonly DeviationCategory[]) {
   const head = (cell: Cell, text: string, fill: string, color: string, leftMedium: boolean) => {
     cell.value = text;
     cell.font = font(true, color, 12);
@@ -82,7 +99,7 @@ function writeHeader(ws: Worksheet) {
     t('deviation.sub.execOrder'),
     t('deviation.sub.execPlan'),
   ];
-  DEVIATION_CATEGORIES.forEach((c, g) => {
+  categories.forEach((c, g) => {
     const c0 = groupStart(g);
     ws.mergeCells(ROW.head1, c0, ROW.head1, c0 + GROUP_WIDTH - 1);
     head(ws.getCell(ROW.head1, c0), t(GROUP_KEY[c]), HEAD_FILL, WHITE, true);
@@ -102,19 +119,18 @@ function writeExec(cell: Cell, e: Execution | null, bold: boolean) {
   cell.alignment = right;
 }
 
-function writeRows(ws: Worksheet, rows: readonly DeviationRow[]) {
+function writeRows(
+  ws: Worksheet,
+  rows: readonly DeviationRow[],
+  categories: readonly DeviationCategory[],
+) {
+  const lastCol = lastColOf(categories);
   let r: number = ROW.data0;
   let dateStart: number = ROW.data0;
   rows.forEach((row, i) => {
     const bold = row.kind !== 'block';
     const fill =
-      row.kind === 'total'
-        ? TOTAL_FILL
-        : row.kind === 'subtotal'
-          ? SUBTOTAL_FILL
-          : row.kind === 'section'
-            ? SECTION_FILL
-            : undefined;
+      row.kind === 'total' ? TOTAL_FILL : row.kind === 'subtotal' ? SUBTOTAL_FILL : undefined;
     for (let c = COL.date; c <= lastCol; c++) {
       const cell = ws.getCell(r, c);
       const leftMedium =
@@ -127,21 +143,12 @@ function writeRows(ws: Worksheet, rows: readonly DeviationRow[]) {
     if (row.kind === 'total') {
       ws.mergeCells(r, COL.date, r, COL.block);
       ws.getCell(r, COL.date).value = t('deviation.total');
-    } else if (row.kind === 'section') {
-      // Separator: the section name across the block and all value columns.
-      ws.mergeCells(r, COL.block, r, lastCol);
-      const cell = ws.getCell(r, COL.block);
-      cell.value = t(rowLabelKey(row) ?? 'deviation.section.ore');
-      cell.font = font(true, HEAD_FILL, 9);
-      cell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
-      ws.getRow(r).height = 13;
     } else {
       const labelKey = rowLabelKey(row);
       ws.getCell(r, COL.block).value = labelKey ? t(labelKey) : row.block;
     }
 
-    DEVIATION_CATEGORIES.forEach((c, g) => {
-      if (!shows(row, c)) return; // the other section's columns stay empty
+    categories.forEach((c, g) => {
       const v = categoryView(row, c);
       const c0 = groupStart(g);
       [v.order, v.plan, v.fact].forEach((n, k) => {
@@ -168,14 +175,14 @@ function writeRows(ws: Worksheet, rows: readonly DeviationRow[]) {
   });
 }
 
-export async function exportDeviationXlsx(
+function addSectionSheet(
+  wb: Workbook,
+  section: DeviationSection,
   rows: readonly DeviationRow[],
   dates: readonly IsoDate[],
-  fileName: string,
-): Promise<void> {
-  const { Workbook } = await import('exceljs');
-  const wb = new Workbook();
-  const sheetName = t('deviation.export.sheet')
+) {
+  const categories = SECTION_CATEGORIES[section];
+  const sheetName = t(SHEET_KEY[section])
     .replace(/[[\]:*?/\\]/g, ' ')
     .slice(0, 31);
   const ws = wb.addWorksheet(sheetName, {
@@ -192,21 +199,33 @@ export async function exportDeviationXlsx(
 
   ws.getColumn(COL.date).width = 13;
   ws.getColumn(COL.block).width = 15;
-  DEVIATION_CATEGORIES.forEach((_, g) => {
+  categories.forEach((_, g) => {
     for (let i = 0; i < GROUP_WIDTH; i++) ws.getColumn(groupStart(g) + i).width = i < 3 ? 11 : 15;
   });
 
   const from = dates[0];
   const to = dates[dates.length - 1];
+  ws.mergeCells(ROW.title, COL.date, ROW.title, lastColOf(categories));
   const title = ws.getCell(ROW.title, COL.date);
-  title.value = t('deviation.export.title', {
+  title.value = t(TITLE_KEY[section], {
     period: from && to ? `${shortDate(from)} – ${shortDate(to)}` : '',
   });
   title.font = { name: FONT, size: 20, bold: true, color: { argb: HEAD_FILL } };
+  title.alignment = { horizontal: 'left', vertical: 'middle' };
   ws.getRow(ROW.title).height = 30;
 
-  writeHeader(ws);
-  writeRows(ws, rows);
+  writeHeader(ws, categories);
+  writeRows(ws, rows, categories);
+}
+
+export async function exportDeviationXlsx(
+  tables: DeviationTables,
+  dates: readonly IsoDate[],
+  fileName: string,
+): Promise<void> {
+  const { Workbook } = await import('exceljs');
+  const wb = new Workbook();
+  for (const section of DEVIATION_SECTIONS) addSectionSheet(wb, section, tables[section], dates);
 
   const buffer = await wb.xlsx.writeBuffer();
   downloadBlob(

@@ -1,12 +1,13 @@
 import type { IsoDate } from '../../types/domain';
 import type { ParsedOrderFact } from '../actuals';
-import { actualKey, displayName } from './blockKey';
+import { actualKey, displayName, LG_KEY } from './blockKey';
 import {
   DEVIATION_CATEGORIES,
   SECTION_CATEGORIES,
   type DeviationCategory,
   type DeviationSection,
   type DeviationRow,
+  type DeviationTables,
   type ParsedPlan,
   type Triple,
 } from './types';
@@ -46,12 +47,12 @@ const isZero = (v: Record<DeviationCategory, Triple>) =>
   );
 
 /**
- * Deviation table over the plan period. Per date: the ore rows (crusher and OSP columns) with
- * their subtotal, then the overburden rows with theirs; a grand total last. Order and fact come
- * from the plan/actual workbook, plan from the weekly plan.
+ * Deviation tables over the plan period, one per section (ore: crusher and OSP columns;
+ * overburden: overburden column). Per date: the block rows with their subtotal; a grand total
+ * last. Order and fact come from the plan/actual workbook, plan from the weekly plan.
  * Order/fact rows outside the plan period are ignored; all-zero block rows are dropped.
  */
-export function computeDeviation(plan: ParsedPlan, orderFact: ParsedOrderFact): DeviationRow[] {
+export function computeDeviation(plan: ParsedPlan, orderFact: ParsedOrderFact): DeviationTables {
   const period = new Set(plan.dates);
   const factDates = new Set(orderFact.factDates);
   /** date → block key → values */
@@ -71,7 +72,8 @@ export function computeDeviation(plan: ParsedPlan, orderFact: ParsedOrderFact): 
   for (const r of orderFact.rows) {
     if (!period.has(r.date)) continue;
     const key = actualKey(r.name);
-    if (!names.has(key)) names.set(key, r.name);
+    // All LG stockpile rows (LG1890, LG1875-4, …) are shown as one "LG" row.
+    if (!names.has(key)) names.set(key, key === LG_KEY ? 'LG' : r.name);
     const v = cell(r.date, key);
     const field = r.kind === 'order' ? 'order' : 'fact';
     v.crusher[field] += r.crusher;
@@ -79,32 +81,25 @@ export function computeDeviation(plan: ParsedPlan, orderFact: ParsedOrderFact): 
     v.overburden[field] += r.overburden;
   }
 
-  const rows: DeviationRow[] = [];
-  const total = emptyValues();
-  const totalToDate = emptyValues();
-  for (const date of plan.dates) {
-    const blocks = [...(byDate.get(date) ?? new Map<string, Record<DeviationCategory, Triple>>())]
+  const blocksOf = (date: IsoDate) =>
+    [...(byDate.get(date) ?? new Map<string, Record<DeviationCategory, Triple>>())]
       .map(([key, values]) => ({ name: names.get(key) ?? displayName(key), values }))
       .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
-    const hasFact = factDates.has(date);
-    // Each block is split by section: its ore columns go to the ore rows, its overburden
-    // column to the overburden rows (a block with both appears in both sections).
-    for (const section of ['ore', 'overburden'] as const satisfies readonly DeviationSection[]) {
+
+  // Each block is split by section: its ore columns go to the ore table, its overburden
+  // column to the overburden table (a block with both appears in both).
+  const table = (section: DeviationSection): DeviationRow[] => {
+    const rows: DeviationRow[] = [];
+    const total = emptyValues();
+    const totalToDate = emptyValues();
+    for (const date of plan.dates) {
+      const hasFact = factDates.has(date);
       const subtotal = emptyValues();
-      rows.push({
-        key: `${date}|${section}|section`,
-        kind: 'section',
-        section,
-        date,
-        block: '',
-        values: emptyValues(),
-        hasFact,
-      });
-      for (const b of blocks) {
+      for (const b of blocksOf(date)) {
         const values = onlySection(b.values, section);
         if (isZero(values)) continue;
         rows.push({
-          key: `${date}|${section}|${b.name}`,
+          key: `${date}|${b.name}`,
           kind: 'block',
           section,
           date,
@@ -115,7 +110,7 @@ export function computeDeviation(plan: ParsedPlan, orderFact: ParsedOrderFact): 
         addInto(subtotal, values);
       }
       rows.push({
-        key: `${date}|${section}|subtotal`,
+        key: `${date}|subtotal`,
         kind: 'subtotal',
         section,
         date,
@@ -126,17 +121,20 @@ export function computeDeviation(plan: ParsedPlan, orderFact: ParsedOrderFact): 
       addInto(total, subtotal);
       if (hasFact) addInto(totalToDate, subtotal);
     }
-  }
-  rows.push({
-    key: 'total',
-    kind: 'total',
-    date: null,
-    block: '',
-    values: total,
-    hasFact: plan.dates.some((d) => factDates.has(d)),
-    execRef: totalToDate,
-  });
-  return rows;
+    rows.push({
+      key: 'total',
+      kind: 'total',
+      section,
+      date: null,
+      block: '',
+      values: total,
+      hasFact: plan.dates.some((d) => factDates.has(d)),
+      execRef: totalToDate,
+    });
+    return rows;
+  };
+
+  return { ore: table('ore'), overburden: table('overburden') };
 }
 
 /** Execution of a reference (order or plan): signed difference fact − reference. */
@@ -173,23 +171,10 @@ export function categoryView(row: DeviationRow, c: DeviationCategory): CategoryV
   };
 }
 
-/** Whether row `row` shows category `c` (a section row leaves the other section's columns empty). */
-export function shows(row: DeviationRow, c: DeviationCategory): boolean {
-  if (row.kind === 'section') return false;
-  return row.section === undefined || SECTION_CATEGORIES[row.section].includes(c);
-}
-
-/** Block-column label of a row: block name, or the section subtotal label. */
+/** Block-column label of a row: block name (null), or the section subtotal label. */
 export function rowLabelKey(
   row: DeviationRow,
-):
-  | 'deviation.section.ore'
-  | 'deviation.section.overburden'
-  | 'deviation.subtotal.ore'
-  | 'deviation.subtotal.overburden'
-  | null {
-  if (row.kind === 'section')
-    return row.section === 'overburden' ? 'deviation.section.overburden' : 'deviation.section.ore';
+): 'deviation.subtotal.ore' | 'deviation.subtotal.overburden' | null {
   if (row.kind !== 'subtotal') return null;
   return row.section === 'overburden' ? 'deviation.subtotal.overburden' : 'deviation.subtotal.ore';
 }
