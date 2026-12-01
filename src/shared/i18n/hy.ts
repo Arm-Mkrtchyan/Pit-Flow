@@ -70,6 +70,11 @@ export const hy: Record<I18nKey, string> = {
   'deviation.section.overburden': 'Մակաբացում',
   'deviation.subtotal.ore': 'Ընդամենը հանքաքար',
   'deviation.subtotal.overburden': 'Ընդամենը մակաբացում',
+  'deviation.section.dumps': 'Հին լցակույտերի տեղափոխում',
+  'deviation.subtotal.dumps': 'Ընդամենը տեղափոխում',
+  'deviation.group.dumps': 'Հին լցակույտերի տեղափոխում',
+  'deviation.export.title.dumps':
+    'Հին լցակույտերի տեղափոխման հանձնարարությունների կատարում {period}',
   'deviation.total': 'Ընդամենը',
   'deviation.export.title.ore': 'Հանքաքարի արդյունահանման հանձնարարությունների կատարում {period}',
   'deviation.export.title.overburden': 'Մակաբացման հանձնարարությունների կատարում {period}',

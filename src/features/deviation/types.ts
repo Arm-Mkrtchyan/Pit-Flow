@@ -5,11 +5,13 @@ export type DeviationCategory = 'crusher' | 'osp' | 'overburden';
 export const DEVIATION_CATEGORIES: readonly DeviationCategory[] = ['crusher', 'osp', 'overburden'];
 
 /** Separate tables (tabs / Excel sheets): ore (to the crusher and the OSP stockpiles), overburden. */
-export type DeviationSection = 'ore' | 'overburden';
-export const DEVIATION_SECTIONS: readonly DeviationSection[] = ['ore', 'overburden'];
+/** `dumps`: haulage of old dumps — blocks named WD… («Перевозка старых отвалов»). */
+export type DeviationSection = 'ore' | 'overburden' | 'dumps';
+export const DEVIATION_SECTIONS: readonly DeviationSection[] = ['ore', 'overburden', 'dumps'];
 export const SECTION_CATEGORIES: Record<DeviationSection, readonly DeviationCategory[]> = {
   ore: ['crusher', 'osp'],
   overburden: ['overburden'],
+  dumps: ['overburden'],
 };
 
 /** Work order (Наряд), weekly plan (План) and actual (Факт), tonnes. */

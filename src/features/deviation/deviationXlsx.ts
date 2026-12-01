@@ -4,7 +4,7 @@ import { t } from '../../shared/i18n/t';
 import { fmtSignedInt } from '../../shared/format';
 import { fromIso } from '../calendar';
 import { downloadBlob } from '../export';
-import { categoryView, rowLabelKey, type Execution } from './compute';
+import { categoryView, groupKey, rowLabelKey, type Execution } from './compute';
 import {
   DEVIATION_SECTIONS,
   SECTION_CATEGORIES,
@@ -15,7 +15,8 @@ import {
 } from './types';
 
 /*
- * Excel export of the deviation tables, one sheet per section (Руда, Вскрыша), styled after the
+ * Excel export of the deviation tables, one sheet per section (Руда, Вскрыша, Перевозка старых
+ * отвалов), styled after the
  * planners' "Исполнение нарядов по добыче" slide: title, dark-blue group headers (Дата, Блок, the
  * section's destination groups) over light-blue sub-headers (Наряд, План, Факт, Вып. Наряда,
  * Вып. Плана), bordered data, grey subtotal row per date, yellow «Итого» row; a negative
@@ -36,20 +37,16 @@ const RED = 'FFFF0000';
 const BLACK = 'FF000000';
 const WHITE = 'FFFFFFFF';
 
-const GROUP_KEY: Record<DeviationCategory, `deviation.group.${DeviationCategory}`> = {
-  crusher: 'deviation.group.crusher',
-  osp: 'deviation.group.osp',
-  overburden: 'deviation.group.overburden',
-};
-
 const SHEET_KEY: Record<DeviationSection, `deviation.section.${DeviationSection}`> = {
   ore: 'deviation.section.ore',
   overburden: 'deviation.section.overburden',
+  dumps: 'deviation.section.dumps',
 };
 
 const TITLE_KEY: Record<DeviationSection, `deviation.export.title.${DeviationSection}`> = {
   ore: 'deviation.export.title.ore',
   overburden: 'deviation.export.title.overburden',
+  dumps: 'deviation.export.title.dumps',
 };
 
 const solid = (argb: string): Fill => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
@@ -80,7 +77,8 @@ export const deviationFileName = (dates: readonly IsoDate[]): string => {
   return `${t('deviation.export.file', { period })}.xlsx`.replace(/[\\/:*?"<>|]/g, ' ');
 };
 
-function writeHeader(ws: Worksheet, categories: readonly DeviationCategory[]) {
+function writeHeader(ws: Worksheet, section: DeviationSection) {
+  const categories = SECTION_CATEGORIES[section];
   const head = (cell: Cell, text: string, fill: string, color: string, leftMedium: boolean) => {
     cell.value = text;
     cell.font = font(true, color, 12);
@@ -102,7 +100,7 @@ function writeHeader(ws: Worksheet, categories: readonly DeviationCategory[]) {
   categories.forEach((c, g) => {
     const c0 = groupStart(g);
     ws.mergeCells(ROW.head1, c0, ROW.head1, c0 + GROUP_WIDTH - 1);
-    head(ws.getCell(ROW.head1, c0), t(GROUP_KEY[c]), HEAD_FILL, WHITE, true);
+    head(ws.getCell(ROW.head1, c0), t(groupKey(section, c)), HEAD_FILL, WHITE, true);
     subs.forEach((s, i) => head(ws.getCell(ROW.head2, c0 + i), s, SUB_FILL, BLACK, i === 0));
   });
   ws.getRow(ROW.head1).height = 36;
@@ -214,7 +212,7 @@ function addSectionSheet(
   title.alignment = { horizontal: 'left', vertical: 'middle' };
   ws.getRow(ROW.title).height = 30;
 
-  writeHeader(ws, categories);
+  writeHeader(ws, section);
   writeRows(ws, rows, categories);
 }
 

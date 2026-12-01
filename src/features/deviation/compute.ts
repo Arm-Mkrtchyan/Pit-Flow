@@ -83,7 +83,7 @@ export function computeDeviation(plan: ParsedPlan, orderFact: ParsedOrderFact): 
 
   const blocksOf = (date: IsoDate) =>
     [...(byDate.get(date) ?? new Map<string, Record<DeviationCategory, Triple>>())]
-      .map(([key, values]) => ({ name: names.get(key) ?? displayName(key), values }))
+      .map(([key, values]) => ({ key, name: names.get(key) ?? displayName(key), values }))
       .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
 
   // Each block is split by section: its ore columns go to the ore table, its overburden
@@ -96,6 +96,8 @@ export function computeDeviation(plan: ParsedPlan, orderFact: ParsedOrderFact): 
       const hasFact = factDates.has(date);
       const subtotal = emptyValues();
       for (const b of blocksOf(date)) {
+        // Old dumps (WD…) have their own table; they are left out of the overburden one.
+        if ((section === 'dumps') !== isOldDump(b.key)) continue;
         const values = onlySection(b.values, section);
         if (isZero(values)) continue;
         rows.push({
@@ -134,7 +136,7 @@ export function computeDeviation(plan: ParsedPlan, orderFact: ParsedOrderFact): 
     return rows;
   };
 
-  return { ore: table('ore'), overburden: table('overburden') };
+  return { ore: table('ore'), overburden: table('overburden'), dumps: table('dumps') };
 }
 
 /** Execution of a reference (order or plan): signed difference fact − reference. */
@@ -172,9 +174,19 @@ export function categoryView(row: DeviationRow, c: DeviationCategory): CategoryV
 }
 
 /** Block-column label of a row: block name (null), or the section subtotal label. */
-export function rowLabelKey(
-  row: DeviationRow,
-): 'deviation.subtotal.ore' | 'deviation.subtotal.overburden' | null {
-  if (row.kind !== 'subtotal') return null;
-  return row.section === 'overburden' ? 'deviation.subtotal.overburden' : 'deviation.subtotal.ore';
+export function rowLabelKey(row: DeviationRow): `deviation.subtotal.${DeviationSection}` | null {
+  return row.kind === 'subtotal' ? `deviation.subtotal.${row.section}` : null;
+}
+
+/** Old dump being hauled: the actual workbook names it WD<elevation>-<n> (key "wd1860-4"). */
+export function isOldDump(key: string): boolean {
+  return /^wd\d/.test(key);
+}
+
+/** Group header above a category's columns; the old-dumps table has its own title. */
+export function groupKey(
+  section: DeviationSection,
+  c: DeviationCategory,
+): `deviation.group.${DeviationCategory}` | 'deviation.group.dumps' {
+  return section === 'dumps' ? 'deviation.group.dumps' : `deviation.group.${c}`;
 }

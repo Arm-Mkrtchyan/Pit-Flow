@@ -18,11 +18,10 @@ import { t } from '../../shared/i18n/t';
 import { fmtInt, fmtSignedInt } from '../../shared/format';
 import { STICKY_HEADER } from '../../shared/layout';
 import { fromIso, toIso } from '../calendar';
-import { categoryView, rowLabelKey, type Execution } from './compute';
+import { categoryView, groupKey, rowLabelKey, type Execution } from './compute';
 import {
   DEVIATION_SECTIONS,
   SECTION_CATEGORIES,
-  type DeviationCategory,
   type DeviationRow,
   type DeviationSection,
 } from './types';
@@ -32,15 +31,10 @@ const fmtDate = (d: string) => fromIso(d).format('DD.MM.YYYY');
 /** Zero tonnes are shown as "-", like the planners' report. */
 const tonnes = (v: number | null) => (v === null ? '—' : Math.round(v) === 0 ? '-' : fmtInt(v));
 
-const GROUP_KEY: Record<DeviationCategory, `deviation.group.${DeviationCategory}`> = {
-  crusher: 'deviation.group.crusher',
-  osp: 'deviation.group.osp',
-  overburden: 'deviation.group.overburden',
-};
-
 const SECTION_KEY: Record<DeviationSection, `deviation.section.${DeviationSection}`> = {
   ore: 'deviation.section.ore',
   overburden: 'deviation.section.overburden',
+  dumps: 'deviation.section.dumps',
 };
 
 function ExecCell({ e, danger }: { e: Execution | null; danger: string }) {
@@ -73,7 +67,7 @@ function SectionTable({ section, rows }: { section: DeviationSection; rows: Devi
   const columns = useMemo<ColumnsType<DeviationRow>>(() => {
     const groups = categories.map((c) => ({
       key: c,
-      title: t(GROUP_KEY[c]),
+      title: t(groupKey(section, c)),
       children: [
         {
           key: `${c}-order`,
@@ -140,7 +134,7 @@ function SectionTable({ section, rows }: { section: DeviationSection; rows: Devi
       },
       ...groups,
     ];
-  }, [categories, dateSpan, token.colorError]);
+  }, [section, categories, dateSpan, token.colorError]);
 
   return (
     <Table<DeviationRow>
