@@ -7,6 +7,7 @@ import { downloadBlob } from '../export';
 import {
   encodeResourceFile,
   readResourceFile,
+  readResourceText,
   updateResourceCsv,
   type ResourceFile,
 } from './resourceCsv';
@@ -14,7 +15,8 @@ import { actualTotals } from './totals';
 
 interface ResourceFiles {
   actuals: { name: string; parsed: ParsedActuals } | null;
-  resource: { name: string; file: ResourceFile } | null;
+  /** `name` is shown on the page; `fileName` is the name the updated file downloads as. */
+  resource: { name: string; fileName: string; file: ResourceFile } | null;
 }
 
 /**
@@ -24,6 +26,9 @@ interface ResourceFiles {
 const useFiles = create<ResourceFiles>()(() => ({ actuals: null, resource: null }));
 const setActuals = (actuals: ResourceFiles['actuals']) => useFiles.setState({ actuals });
 const setResource = (resource: ResourceFiles['resource']) => useFiles.setState({ resource });
+
+/** Download name of the updated file when the resource data was pasted. */
+const PASTED_FILE_NAME = 'resource.csv';
 
 /** State of the resource page: the actual workbook and the resource file; the updated file is derived from both. */
 export function useResources() {
@@ -65,7 +70,8 @@ export function useResources() {
     async (f: File) => {
       setLoading('resource');
       try {
-        setResource({ name: f.name, file: readResourceFile(await f.arrayBuffer()) });
+        const file = readResourceFile(await f.arrayBuffer());
+        setResource({ name: f.name, fileName: f.name, file });
       } catch (e) {
         fail(f.name, e);
       } finally {
@@ -73,6 +79,22 @@ export function useResources() {
       }
     },
     [fail],
+  );
+
+  /** Resource file contents pasted from the clipboard instead of uploaded. */
+  const loadResourceText = useCallback(
+    (text: string) => {
+      if (text.trim() === '') {
+        void message.warning(t('import.paste.noText'));
+        return;
+      }
+      setResource({
+        name: t('resources.paste.name'),
+        fileName: PASTED_FILE_NAME,
+        file: readResourceText(text),
+      });
+    },
+    [message],
   );
 
   const totals = useMemo(() => (actuals ? actualTotals(actuals.parsed.rows) : null), [actuals]);
@@ -84,8 +106,17 @@ export function useResources() {
   const download = useCallback(() => {
     if (!resource || !result) return;
     const bytes = encodeResourceFile(resource.file, result.text);
-    downloadBlob(new Blob([bytes], { type: 'text/csv' }), resource.name);
+    downloadBlob(new Blob([bytes], { type: 'text/csv' }), resource.fileName);
   }, [resource, result]);
 
-  return { actuals, resource, loading, loadActuals, loadResource, result, download };
+  return {
+    actuals,
+    resource,
+    loading,
+    loadActuals,
+    loadResource,
+    loadResourceText,
+    result,
+    download,
+  };
 }

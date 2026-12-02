@@ -85,7 +85,13 @@ export const en = {
   'resources.file.hint':
     'Production file from MineSched. CSV with one row per location and resource. Column 5 of the resource_1 rows gets the actual total; everything else stays unchanged.',
   'resources.file.upload': 'Upload resource file',
-  'resources.needBoth': 'Upload both files to see the result.',
+  'resources.paste.or': 'or paste its contents',
+  'resources.paste.hint':
+    'Click here, then paste the resource file rows copied from a text editor or Excel (Ctrl+V / ⌘V).',
+  'resources.paste.ready': 'Ready: press Ctrl+V / ⌘V to paste the resource file rows.',
+  'resources.paste.label': 'Paste area for the resource file contents',
+  'resources.paste.name': 'Pasted resource data',
+  'resources.needBoth': 'Upload or paste both files to see the result.',
   'resources.noRows': 'The resource file has no resource_1 rows.',
   'resources.download': 'Download updated file',
   'resources.col.line': 'Line',

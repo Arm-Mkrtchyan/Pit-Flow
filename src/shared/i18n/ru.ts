@@ -87,7 +87,13 @@ export const ru: Record<I18nKey, string> = {
   'resources.file.hint':
     'Производственный файл из MineSched. CSV, одна строка на локацию и ресурс. В 5-й столбец строк resource_1 записывается фактический итог; всё остальное не меняется.',
   'resources.file.upload': 'Загрузить файл ресурсов',
-  'resources.needBoth': 'Загрузите оба файла, чтобы увидеть результат.',
+  'resources.paste.or': 'или вставьте его содержимое',
+  'resources.paste.hint':
+    'Щёлкните здесь и вставьте строки файла ресурсов, скопированные из текстового редактора или Excel (Ctrl+V / ⌘V).',
+  'resources.paste.ready': 'Готово: нажмите Ctrl+V / ⌘V, чтобы вставить строки файла ресурсов.',
+  'resources.paste.label': 'Область вставки содержимого файла ресурсов',
+  'resources.paste.name': 'Вставленные данные ресурсов',
+  'resources.needBoth': 'Загрузите или вставьте оба файла, чтобы увидеть результат.',
   'resources.noRows': 'В файле ресурсов нет строк resource_1.',
   'resources.download': 'Скачать обновлённый файл',
   'resources.col.line': 'Строка',

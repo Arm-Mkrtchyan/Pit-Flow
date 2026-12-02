@@ -16,6 +16,7 @@ import { t, unit } from '../../shared/i18n/t';
 import { fmtInt } from '../../shared/format';
 import { fromIso } from '../calendar';
 import type { ResourceRowResult, ResourceStatus } from './resourceCsv';
+import { ResourcePasteZone } from './ResourcePasteZone';
 import { useResources } from './useResources';
 
 const STATUS: Record<ResourceStatus, { color: string; key: `resources.status.${ResourceStatus}` }> =
@@ -30,8 +31,16 @@ const fmtDate = (d: string) => fromIso(d).format('DD.MM.YYYY');
 
 /** Resource calculation: actual workbook + resource file → resource file with actual totals. */
 export function ResourcesPanel() {
-  const { actuals, resource, loading, loadActuals, loadResource, result, download } =
-    useResources();
+  const {
+    actuals,
+    resource,
+    loading,
+    loadActuals,
+    loadResource,
+    loadResourceText,
+    result,
+    download,
+  } = useResources();
   const count = (s: ResourceStatus) => result?.rows.filter((r) => r.status === s).length ?? 0;
 
   return (
@@ -82,6 +91,10 @@ export function ResourcesPanel() {
                 {t('resources.file.upload')}
               </Button>
             </Upload>
+            <Typography.Text type="secondary" style={{ marginLeft: 8 }}>
+              {t('resources.paste.or')}
+            </Typography.Text>
+            <ResourcePasteZone onText={loadResourceText} />
             {resource && (
               <Typography.Paragraph style={{ marginTop: 12, marginBottom: 0 }}>
                 <Typography.Text strong>{resource.name}</Typography.Text>

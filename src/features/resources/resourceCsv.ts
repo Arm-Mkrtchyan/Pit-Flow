@@ -1,5 +1,5 @@
 import { locationKey, parseLocation } from '../drilling';
-import { decodeText } from '../import';
+import { decodeText, stripBom } from '../import';
 
 /*
  * Resource file (e.g. resurs1.csv): no header, comma-delimited, one row per location and
@@ -24,6 +24,23 @@ export function readResourceFile(buffer: ArrayBuffer): ResourceFile {
   const b = new Uint8Array(buffer);
   const bom = b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf;
   return { ...decodeText(buffer), bom };
+}
+
+/**
+ * Resource file contents pasted from the clipboard. Text copied from an editor is already CSV;
+ * cells copied from Excel come tab-separated, so tabs become commas (a cell holding a comma or
+ * quote is quoted). Saved back as UTF-8 without BOM.
+ */
+export function readResourceText(pasted: string): ResourceFile {
+  let text = stripBom(pasted);
+  if (text.includes('\t')) {
+    const quote = (c: string) => (/[",]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c);
+    text = text
+      .split(/(\r?\n)/)
+      .map((part, i) => (i % 2 === 1 ? part : part.split('\t').map(quote).join(',')))
+      .join('');
+  }
+  return { text, encoding: 'utf-8', bom: false };
 }
 
 /** Encode back to the file's own encoding (and BOM), so unchanged lines stay byte-identical. */
