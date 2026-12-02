@@ -14,6 +14,10 @@ export interface ActualRow {
   tonnes: number;
   /** Ore sent from the block to stockpiles (OSP… shift columns), tonnes. */
   stockpileTonnes: number;
+  /** Overburden (Մակաբացում) shift columns, tonnes. */
+  overburdenTonnes: number;
+  /** Oxidised ore (Օքսիդացած Հանքաքար) shift columns, tonnes. */
+  oxidisedTonnes: number;
   grades: Partial<Record<ActualGradeField, number>>;
 }
 

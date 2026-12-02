@@ -78,13 +78,17 @@ export const en = {
   'deviation.export.file': 'Deviation {period}',
   'resources.actuals.title': '1. Actual data',
   'resources.actuals.hint':
-    'Plan/actual workbook from the geologist (sheet «Добыча Руды»). Per block, the actual (Փաստ) shift tonnes and the ore sent to stockpiles are summed.',
+    'Plan/actual workbook from the geologist (sheet «Добыча Руды»). Per block, the actual (Փաստ) shift tonnes, the ore sent to stockpiles, the oxidised ore and the overburden (Մակաբացում) are summed.',
   'resources.actuals.upload': 'Upload actual data',
   'resources.actuals.summary': 'Actual rows: {rows} · {from} – {to}',
   'resources.file.title': '2. Resource file',
   'resources.file.hint':
     'Production file from MineSched. CSV with one row per location and resource. Column 5 of the resource_1 rows gets the actual total; everything else stays unchanged.',
   'resources.file.upload': 'Upload resource file',
+  'resources.part.ore': 'ore',
+  'resources.part.overburden': 'overburden',
+  'resources.file.split':
+    'If the file has both the ore (mf) and waste (wd) location of one block, they are separate: mf gets the ore, wd the overburden.',
   'resources.paste.or': 'or paste its contents',
   'resources.paste.hint':
     'Click here, then paste the resource file rows copied from a text editor or Excel (Ctrl+V / ⌘V).',

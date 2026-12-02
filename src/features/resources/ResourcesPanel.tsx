@@ -78,7 +78,9 @@ export function ResourcesPanel() {
         </Col>
         <Col xs={24} md={12}>
           <Card size="small" title={t('resources.file.title')} style={{ height: '100%' }}>
-            <Typography.Paragraph type="secondary">{t('resources.file.hint')}</Typography.Paragraph>
+            <Typography.Paragraph type="secondary">
+              {t('resources.file.hint')} {t('resources.file.split')}
+            </Typography.Paragraph>
             <Upload
               accept=".csv,.txt"
               showUploadList={false}
@@ -146,7 +148,16 @@ export function ResourcesPanel() {
                 title: `${t('resources.col.actual')}, ${unit('t')}`,
                 dataIndex: 'actual',
                 align: 'right',
-                render: (v: number | null) => fmtInt(v),
+                render: (v: number | null, r) => (
+                  <>
+                    {r.part !== 'all' && (
+                      <Typography.Text type="secondary" style={{ marginRight: 6 }}>
+                        {t(r.part === 'ore' ? 'resources.part.ore' : 'resources.part.overburden')}
+                      </Typography.Text>
+                    )}
+                    {fmtInt(v)}
+                  </>
+                ),
               },
               {
                 title: `${t('resources.col.new')}, ${unit('t')}`,

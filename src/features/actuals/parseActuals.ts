@@ -15,6 +15,7 @@ import {
  * Header cells are located by their labels, not fixed columns:
  *   Ամսաթիվ (date) · Բլոկի № (block) · Հանքաքարի Հանույթ տոննա (tonnes, one sub-column per shift)
  *   Հանքաքարի Պահեստ (OSP…) տոննա (ore sent to a stockpile, one sub-column per shift)
+ *   Օքսիդացած Հանքաքար տոննա (oxidised ore, one sub-column per shift)
  *   Մակաբացում տոննա (overburden, one sub-column per shift)
  *   Պարունակություն % (grades; sub-columns Cu, Mo, As, Pb)
  * The plan/actual column is found by its values (Պլան / Փաստ). Each date has pairs of rows:
@@ -32,6 +33,8 @@ const TONNES_LABEL = /հանքաքարի\s*հանույթ/i;
 const STOCKPILE_LABEL = /հանքաքարի\s*պահեստ/i;
 /** Overburden (stripping), one sub-column per shift. */
 const OVERBURDEN_LABEL = /մակաբացում/i;
+/** Oxidised ore, one sub-column per shift. */
+const OXIDISED_LABEL = /օքսիդացած\s*հանքաքար/i;
 const GRADES_LABEL = /պարունակություն/i;
 const ACTUAL_VALUE = 'փաստ';
 const PLAN_VALUE = 'պլան';
@@ -188,6 +191,9 @@ export async function parseActualsWorkbook(buffer: ArrayBuffer): Promise<ParsedA
   const [t0, t1] = span(headerRow, table.tonnesCol);
   const shiftCols = Array.from({ length: t1 - t0 + 1 }, (_, i) => t0 + i);
   const stockpileCols = table.groupCols(STOCKPILE_LABEL);
+  // Shift sub-columns only: the group also spans a daily-total (Օրական) column.
+  const overburdenCols = table.groupCols(OVERBURDEN_LABEL, true);
+  const oxidisedCols = table.groupCols(OXIDISED_LABEL, true);
 
   // Grade sub-columns (Cu, Mo, As, Pb) under "Պարունակություն %".
   const gradeCols: Partial<Record<ActualGradeField, number>> = {};
@@ -219,11 +225,14 @@ export async function parseActualsWorkbook(buffer: ArrayBuffer): Promise<ParsedA
     const name = blockName(table, r);
     const tonnes = sumCols(table, r, shiftCols);
     const stockpileTonnes = sumCols(table, r, stockpileCols);
+    const overburdenTonnes = sumCols(table, r, overburdenCols);
+    const oxidisedTonnes = sumCols(table, r, oxidisedCols);
+    const total = tonnes + stockpileTonnes + overburdenTonnes + oxidisedTonnes;
     if (!name) {
-      if (tonnes + stockpileTonnes > 0) skipped.noName++;
+      if (total > 0) skipped.noName++;
       continue;
     }
-    if (tonnes + stockpileTonnes <= 0) {
+    if (total <= 0) {
       skipped.noTonnes++;
       continue;
     }
@@ -233,7 +242,16 @@ export async function parseActualsWorkbook(buffer: ArrayBuffer): Promise<ParsedA
       const v = c === undefined ? undefined : parseNumber(cellValue(value(r, c)));
       if (v !== undefined && Number.isFinite(v) && v >= 0) grades[f] = v;
     }
-    rows.push({ row: r + 1, date, name, tonnes, stockpileTonnes, grades });
+    rows.push({
+      row: r + 1,
+      date,
+      name,
+      tonnes,
+      stockpileTonnes,
+      overburdenTonnes,
+      oxidisedTonnes,
+      grades,
+    });
   }
   return { sheetName, rows, skipped, firstDate, lastDate, shiftCount: shiftCols.length };
 }
