@@ -68,7 +68,10 @@ export type UnitCode =
   | 'min'
   | 'h'
   | 'd'
-  | 't/d';
+  | 't/d'
+  | 'km'
+  | 'km/h'
+  | 't/h';
 const UNIT_KEYS: Record<UnitCode, I18nKey> = {
   t: 'unit.t',
   '%': 'unit.pct',
@@ -85,5 +88,8 @@ const UNIT_KEYS: Record<UnitCode, I18nKey> = {
   h: 'unit.h',
   d: 'unit.d',
   't/d': 'unit.tPerDay',
+  km: 'unit.km',
+  'km/h': 'unit.kmh',
+  't/h': 'unit.tph',
 };
 export const unit = (u: UnitCode): string => t(UNIT_KEYS[u]);

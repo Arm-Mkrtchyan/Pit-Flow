@@ -1,0 +1,1 @@
+export { TrucksPanel } from './TrucksPanel';

@@ -10,6 +10,7 @@ const DESCRIPTION: Record<(typeof PAGES)[number]['id'], I18nKey> = {
   drilling: 'home.drilling.desc',
   resources: 'home.resources.desc',
   deviation: 'home.deviation.desc',
+  trucks: 'home.trucks.desc',
   benchline: 'home.benchline.desc',
 };
 

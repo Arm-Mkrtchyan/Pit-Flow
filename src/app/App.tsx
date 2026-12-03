@@ -11,6 +11,7 @@ import { DrillingPage } from './pages/DrillingPage';
 import { ExtractionPage } from './pages/ExtractionPage';
 import { HomePage } from './pages/HomePage';
 import { ResourcesPage } from './pages/ResourcesPage';
+import { TrucksPage } from './pages/TrucksPage';
 import { useCurrentPage } from './routes';
 
 // Benchline (~110 KB plus Chart.js) loads only when its page is opened.
@@ -71,6 +72,7 @@ function AppContent({ page }: { page: ReturnType<typeof useCurrentPage> }) {
         {page === 'drilling' && <DrillingPage />}
         {page === 'resources' && <ResourcesPage />}
         {page === 'deviation' && <DeviationPage />}
+        {page === 'trucks' && <TrucksPage />}
         {page === 'benchline' && (
           <Suspense
             fallback={

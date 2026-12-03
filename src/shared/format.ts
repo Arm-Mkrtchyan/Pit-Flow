@@ -57,3 +57,20 @@ export const fmtSignedInt = (v: number | null | undefined): string =>
 /** Duration in days, 1 decimal. */
 export const fmtDays = (v: number | null | undefined): string =>
   ok(v) ? oneDecimalFmt.format(v) : DASH;
+const twoDecimalFmt = new Intl.NumberFormat(LOCALE, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+/** Number with 1 decimal (truck counts, minutes). */
+export const fmtOneDecimal = (v: number | null | undefined): string =>
+  ok(v) ? oneDecimalFmt.format(v) : DASH;
+/** Number with 2 decimals (coefficients). */
+export const fmtTwoDecimals = (v: number | null | undefined): string =>
+  ok(v) ? twoDecimalFmt.format(v) : DASH;
+const threeDecimalFmt = new Intl.NumberFormat(LOCALE, {
+  minimumFractionDigits: 3,
+  maximumFractionDigits: 3,
+});
+/** Coefficient (КТГ, КИО), always 3 decimals. */
+export const fmtCoef = (v: number | null | undefined): string =>
+  ok(v) ? threeDecimalFmt.format(v) : DASH;

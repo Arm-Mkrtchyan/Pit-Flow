@@ -2,12 +2,14 @@ import type { Block, DrillAssignment, DrillModel, DrillUnit } from '../types/dom
 import { defaultDrilling, defaultModels, defaultRigs } from '../features/drilling/defaults';
 import { fromLegacyBlocks } from '../features/drilling/drillSource';
 import { matchModel } from '../features/drilling/rigList';
+import { defaultTrucks, defaultTypeRules } from '../features/trucks/defaults';
+import type { Excavator } from '../types/domain';
 
 /**
  * Persisted-state migrations. Bump PERSIST_VERSION whenever the persisted shape changes and
  * add a step `from → from + 1`. Steps run in order from the stored version to the current one.
  */
-export const PERSIST_VERSION = 15;
+export const PERSIST_VERSION = 20;
 
 type Step = (state: Record<string, unknown>) => Record<string, unknown>;
 
@@ -98,6 +100,64 @@ const STEPS: Record<number, Step> = {
     themePref: 'system',
     layout: { leftCollapsed: false, rightCollapsed: false },
   }),
+  // v15 → v16: haul truck calculation (year plan flows, fleet with КТГ/КИО, truck types).
+  15: (s) => ({ ...s, trucks: defaultTrucks() }),
+  // v16 → v17: in-situ density setting (2.65 t/m³) replaces the plan densities; the truck body
+  // volume is derived from payload, density and swell instead of stored. A swell factor still at
+  // the old default 1.4 becomes 1.3; a value set by the user is kept.
+  16: (s) => {
+    const tr = s.trucks as Record<string, unknown>;
+    const settings = tr.settings as Record<string, unknown>;
+    const plan = tr.plan as Record<string, unknown> | null;
+    const types = (tr.types ?? []) as Array<Record<string, unknown>>;
+    const strip = (o: Record<string, unknown>, keys: string[]) =>
+      Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
+    return {
+      ...s,
+      trucks: {
+        ...tr,
+        plan: plan ? strip(plan, ['densityOre', 'densityOverburden']) : null,
+        types: types.map((k) => strip(k, ['bodyM3'])),
+        settings: {
+          ...settings,
+          swellFactor: settings.swellFactor === 1.4 ? 1.3 : settings.swellFactor,
+          densityInSitu: 2.65,
+        },
+      },
+    };
+  },
+  // v17 → v18: ore is hauled only by trucks up to 100 t by default (they haul only ore); larger
+  // trucks do the other work. Work and excavators of every truck type are reset to these rules.
+  17: (s) => {
+    const tr = s.trucks as Record<string, unknown>;
+    // Persisted v17 excavators were validated when they were stored.
+    const excavators = (tr.excavators ?? []) as Excavator[];
+    const types = (tr.types ?? []) as Array<Record<string, unknown>>;
+    return {
+      ...s,
+      trucks: {
+        ...tr,
+        types: types.map((k) => ({
+          ...k,
+          ...defaultTypeRules(typeof k.payloadT === 'number' ? k.payloadT : 0, excavators),
+        })),
+      },
+    };
+  },
+  // v18 → v19: backup work per truck type (used only when the main types are not enough); none yet.
+  18: (s) => {
+    const tr = s.trucks as Record<string, unknown>;
+    const types = (tr.types ?? []) as Array<Record<string, unknown>>;
+    return { ...s, trucks: { ...tr, types: types.map((k) => ({ ...k, backupUses: [] })) } };
+  },
+  // v19 → v20: choice of how flows are split between truck types; default stays "fewest trucks".
+  19: (s) => {
+    const tr = s.trucks as Record<string, unknown>;
+    return {
+      ...s,
+      trucks: { ...tr, settings: { ...(tr.settings as object), spreadLoad: false } },
+    };
+  },
 };
 
 export function migrate(persisted: unknown, fromVersion: number): unknown {

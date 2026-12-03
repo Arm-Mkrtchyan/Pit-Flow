@@ -275,3 +275,116 @@ export interface DrillingState {
   assignments: Record<DrillBlockKey, DrillAssignment[]>;
   settings: DrillSettings;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Haul truck calculation («Расчёт самосвалов»)
+
+/** Kind of haulage work a flow is and a truck type may do. */
+export type TruckUse = 'ore' | 'overburden' | 'oldDumps' | 'roads';
+
+export const TRUCK_USES: readonly TruckUse[] = ['ore', 'overburden', 'oldDumps', 'roads'];
+
+/** Twelve monthly values, January first. */
+export type MonthValues = number[];
+
+/** Excavator (or loader) model that loads trucks. */
+export interface Excavator {
+  id: string;
+  name: string;
+  /** Bucket size, m³. */
+  bucketM3: number;
+  /** Number of machines of this model (informational). */
+  quantity: number;
+}
+
+/** Productivity parameters of one dump truck model. */
+export interface TruckType {
+  id: string;
+  name: string;
+  /** Rated payload, t. */
+  payloadT: number;
+  /** Spotting time at the loading point, min. */
+  spotLoadMin: number;
+  /** Spotting time at the dump, min. */
+  spotDumpMin: number;
+  /** Dumping time, min. */
+  dumpMin: number;
+  /** Average travel speed (loaded and empty), km/h. */
+  speedKmh: number;
+  /** Excavator cycle time when loading this truck, s, per excavator id. */
+  cycleSec: Record<string, number>;
+  /** Main work of this type: it is used for this work normally. */
+  uses: TruckUse[];
+  /**
+   * Backup work: the type is used for it only when the types whose main work it is cannot cover
+   * the volume, and only with trucks its main work does not need.
+   */
+  backupUses: TruckUse[];
+  /** Excavators allowed to load this type. */
+  excavatorIds: string[];
+}
+
+/** One dump truck of the fleet list with its monthly КТГ and КИО. */
+export interface FleetTruck {
+  id: string;
+  /** Truck type (productivity model); null when no type matches. */
+  typeId: string | null;
+  /** Group header of the list, e.g. "САТ 777". */
+  group: string;
+  model: string;
+  serial: string;
+  garageNo: string;
+  year: number | null;
+  /** Coefficient of technical readiness per month, 0…1. */
+  ktg: MonthValues;
+  /** Coefficient of use per month, 0…1. */
+  kio: MonthValues;
+}
+
+/** One haulage flow of the year plan («Погрузка и перевозка»). */
+export interface HaulFlow {
+  id: string;
+  /** Section of the plan, e.g. "Руда на ККД". */
+  section: string;
+  name: string;
+  category: TruckUse;
+  /** Hauled by a contractor (not by own trucks). */
+  contractor: boolean;
+  /** Counted in the calculation. */
+  included: boolean;
+  /** Wet tonnes per month. */
+  tonnes: MonthValues;
+  /** One-way haul distance per month, km. */
+  distanceKm: MonthValues;
+}
+
+export interface TruckPlan {
+  year: number;
+  flows: HaulFlow[];
+}
+
+export interface TruckSettings {
+  /** Bucket fill factor, 0…1. */
+  fillFactor: number;
+  /** Swell factor (in-situ → loose volume), ≥ 1. */
+  swellFactor: number;
+  /** In-situ density of the rock, t/m³. */
+  densityInSitu: number;
+  /** Calendar hours per day of one truck before КТГ and КИО. */
+  hoursPerDay: number;
+  /**
+   * How a flow is split between allowed types: false = fewest trucks (most ready trucks first),
+   * true = load spread over the fleet so every type works at about the same utilisation.
+   */
+  spreadLoad: boolean;
+}
+
+export interface TrucksState {
+  plan: TruckPlan | null;
+  fleet: FleetTruck[];
+  types: TruckType[];
+  excavators: Excavator[];
+  settings: TruckSettings;
+  /** Names of the files the data came from (shown on the page). */
+  sources: { plan: string | null; fleet: string | null; productivity: string | null };
+}

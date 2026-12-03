@@ -165,6 +165,77 @@ const drilling = z.object({
   }),
 });
 
+const months = z.array(finite).length(12);
+const truckUse = z.enum(['ore', 'overburden', 'oldDumps', 'roads']);
+
+const trucks = z.object({
+  plan: z
+    .object({
+      year: z.number().int(),
+      flows: z.array(
+        z.object({
+          id: z.string().min(1),
+          section: z.string(),
+          name: z.string(),
+          category: truckUse,
+          contractor: z.boolean(),
+          included: z.boolean(),
+          tonnes: months,
+          distanceKm: months,
+        }),
+      ),
+    })
+    .nullable(),
+  fleet: z.array(
+    z.object({
+      id: z.string().min(1),
+      typeId: z.string().nullable(),
+      group: z.string(),
+      model: z.string(),
+      serial: z.string(),
+      garageNo: z.string(),
+      year: finite.nullable(),
+      ktg: months,
+      kio: months,
+    }),
+  ),
+  types: z.array(
+    z.object({
+      id: z.string().min(1),
+      name: z.string(),
+      payloadT: finite.min(0),
+      spotLoadMin: finite.min(0),
+      spotDumpMin: finite.min(0),
+      dumpMin: finite.min(0),
+      speedKmh: finite.min(0),
+      cycleSec: z.record(z.string(), finite.min(0)),
+      uses: z.array(truckUse),
+      backupUses: z.array(truckUse),
+      excavatorIds: z.array(z.string()),
+    }),
+  ),
+  excavators: z.array(
+    z.object({
+      id: z.string().min(1),
+      name: z.string(),
+      bucketM3: finite.min(0),
+      quantity: finite.min(0),
+    }),
+  ),
+  settings: z.object({
+    fillFactor: finite.positive().max(1.5),
+    swellFactor: finite.positive(),
+    densityInSitu: finite.positive().optional(),
+    hoursPerDay: finite.positive().max(24),
+    spreadLoad: z.boolean().optional(),
+  }),
+  sources: z.object({
+    plan: z.string().nullable(),
+    fleet: z.string().nullable(),
+    productivity: z.string().nullable(),
+  }),
+});
+
 export const persistedSchema = z.object({
   blocks: z.array(block),
   userInputs: z.record(z.string(), userInput),
@@ -183,6 +254,7 @@ export const persistedSchema = z.object({
   themePref: z.enum(['system', 'light', 'dark']),
   layout: z.object({ leftCollapsed: z.boolean(), rightCollapsed: z.boolean() }),
   drilling,
+  trucks,
 });
 
 export type PersistedState = z.infer<typeof persistedSchema>;

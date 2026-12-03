@@ -5,6 +5,7 @@ import type { PlanSlice } from './slices/plan';
 import type { PrefsSlice } from './slices/prefs';
 import type { SettingsSlice } from './slices/settings';
 import type { SolutionSlice } from './slices/solution';
+import type { TrucksSlice } from './slices/trucks';
 import type { UiSlice } from './slices/ui';
 
 export type RootState = BlocksSlice &
@@ -14,4 +15,5 @@ export type RootState = BlocksSlice &
   HistorySlice &
   PrefsSlice &
   UiSlice &
-  DrillingSlice;
+  DrillingSlice &
+  TrucksSlice;

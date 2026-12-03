@@ -12,7 +12,9 @@ import { createPlanSlice } from './slices/plan';
 import { createPrefsSlice } from './slices/prefs';
 import { createSettingsSlice } from './slices/settings';
 import { createSolutionSlice } from './slices/solution';
+import { createTrucksSlice } from './slices/trucks';
 import { createUiSlice } from './slices/ui';
+import { DEFAULT_TRUCK_SETTINGS, validSettings } from '../features/trucks/defaults';
 import type { RootState } from './types';
 
 export type { RootState };
@@ -37,6 +39,7 @@ type Persisted = Pick<
   | 'themePref'
   | 'layout'
   | 'drilling'
+  | 'trucks'
 >;
 
 const partialize = (s: RootState): Persisted => ({
@@ -50,6 +53,7 @@ const partialize = (s: RootState): Persisted => ({
   themePref: s.themePref,
   layout: s.layout,
   drilling: s.drilling,
+  trucks: s.trucks,
 });
 
 export const useAppStore = create<RootState>()(
@@ -63,6 +67,7 @@ export const useAppStore = create<RootState>()(
       ...createPrefsSlice(...a),
       ...createUiSlice(...a),
       ...createDrillingSlice(...a),
+      ...createTrucksSlice(...a),
     }),
     {
       name: STORAGE_KEY,
@@ -93,6 +98,10 @@ export const useAppStore = create<RootState>()(
             drilling: {
               ...data.drilling,
               settings: { ...DEFAULT_DRILL_SETTINGS, ...data.drilling.settings },
+            },
+            trucks: {
+              ...data.trucks,
+              settings: validSettings({ ...DEFAULT_TRUCK_SETTINGS, ...data.trucks.settings }),
             },
           };
         }
