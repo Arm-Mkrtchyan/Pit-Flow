@@ -27,6 +27,7 @@ export class LpBuilder {
   private readonly primary = new Map<string, number>();
   private readonly constraints: string[] = [];
   private readonly binaries: string[] = [];
+  private readonly integers: string[] = [];
   private readonly upper = new Map<string, number>();
   private readonly variables = new Set<string>();
   private rowCount = 0;
@@ -63,6 +64,12 @@ export class LpBuilder {
     this.binaries.push(variable);
   }
 
+  /** Non-negative integer variable (bounds as set by `addUpperBound`). */
+  addInteger(variable: string): void {
+    this.variables.add(variable);
+    this.integers.push(variable);
+  }
+
   get stats(): { rows: number; columns: number; binaries: number } {
     return { rows: this.rowCount, columns: this.variables.size, binaries: this.binaries.length };
   }
@@ -88,6 +95,12 @@ export class LpBuilder {
       out.push('Binary');
       for (let i = 0; i < this.binaries.length; i += TERMS_PER_LINE) {
         out.push(` ${this.binaries.slice(i, i + TERMS_PER_LINE).join(' ')}`);
+      }
+    }
+    if (this.integers.length > 0) {
+      out.push('General');
+      for (let i = 0; i < this.integers.length; i += TERMS_PER_LINE) {
+        out.push(` ${this.integers.slice(i, i + TERMS_PER_LINE).join(' ')}`);
       }
     }
     out.push('End', '');

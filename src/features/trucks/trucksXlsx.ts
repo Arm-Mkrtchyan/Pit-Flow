@@ -5,11 +5,12 @@ import type { CalcInput } from './calc';
 import { MONTHS } from './defaults';
 import { ceilTrucks, monthName, monthNames, workLabel } from './labels';
 import type { TruckCalcResult } from './results';
+import type { TruckPlanResult } from './truckPlan';
 
 /*
  * Excel export of the truck calculation: trucks by type and month (required, in service, extra),
  * trucks per flow and type, the volume the fleet does not cover, and the excavators needed and
- * placed per loading place.
+ * placed per loading place; with the truck plan, the excavator and site of every truck per month.
  */
 
 const HEAD_FILL = 'FFD9E1F2';
@@ -47,7 +48,11 @@ function title(ws: Worksheet, text: string, cols: number) {
   cell.font = { bold: true, size: 14 };
 }
 
-export async function exportTrucksXlsx(input: CalcInput, result: TruckCalcResult): Promise<void> {
+export async function exportTrucksXlsx(
+  input: CalcInput,
+  result: TruckCalcResult,
+  plan: TruckPlanResult | null,
+): Promise<void> {
   const { Workbook } = await import('exceljs');
   const wb = new Workbook();
   const names = monthNames();
@@ -210,6 +215,42 @@ export async function exportTrucksXlsx(input: CalcInput, result: TruckCalcResult
   we.getColumn(1).width = 30;
   we.getColumn(2).width = 22;
   for (let c = 3; c <= 2 + MONTHS; c++) we.getColumn(c).width = 11;
+
+  // 5. Truck plan: excavator and site of every truck in every month.
+  if (plan) {
+    const unitName = new Map(input.excavatorUnits.map((u) => [u.id, u.name]));
+    const wp = wb.addWorksheet(t('trucks.export.sheetPlan'));
+    title(wp, t('trucks.export.planTitle', { year }), 2 + MONTHS);
+    wp.addRow([]);
+    const ph = wp.addRow([t('trucks.fleet.col.garage'), t('trucks.col.type'), ...names]);
+    styleHeader(wp, ph.number, 2 + MONTHS);
+    for (const truck of input.fleet) {
+      const cells = (plan.trucks[truck.id] ?? []).map((c) => {
+        if (c.status !== 'work') return t(`trucks.plan.${c.status}`);
+        const loader =
+          c.loaderId !== null
+            ? (unitName.get(c.loaderId) ?? c.loaderId)
+            : t('trucks.plan.unplaced');
+        const flows = c.flows
+          .map((f) => `${flowName.get(f.flowId) ?? f.flowId} ${Math.round(f.share * 100)} %`)
+          .join('; ');
+        return `${loader} — ${c.place ?? ''}\n${flows}`;
+      });
+      const row = wp.addRow([
+        truck.garageNo || truck.serial || truck.id,
+        truck.typeId !== null ? (typeName.get(truck.typeId) ?? '') : '',
+        ...cells,
+      ]);
+      row.eachCell({ includeEmpty: true }, (cell, c) => {
+        if (c > 2 + MONTHS) return;
+        thin(cell);
+        cell.alignment = { vertical: 'top', wrapText: true };
+      });
+    }
+    wp.getColumn(1).width = 14;
+    wp.getColumn(2).width = 16;
+    for (let c = 3; c <= 2 + MONTHS; c++) wp.getColumn(c).width = 30;
+  }
 
   const out = await wb.xlsx.writeBuffer();
   downloadBlob(

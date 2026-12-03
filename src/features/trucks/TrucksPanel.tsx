@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Popconfirm, Space, Tabs } from 'antd';
+import { Alert, Button, Popconfirm, Segmented, Space, Tabs } from 'antd';
 import { t } from '../../shared/i18n/t';
 import { useAppStore } from '../../store';
 import { ExcavatorsTab } from './ExcavatorsTab';
@@ -9,8 +9,15 @@ import { ResultsTab } from './ResultsTab';
 import { SettingsTab } from './SettingsTab';
 import { SourceCards } from './SourceCards';
 import { exportTrucksXlsx } from './trucksXlsx';
+import { TruckPlanView } from './TruckPlanView';
 import { TypesTab } from './TypesTab';
-import { useAutoPlacement, useAutoProductivity, useCalcInput, useTruckCalc } from './useTruckCalc';
+import {
+  useAutoPlacement,
+  useAutoProductivity,
+  useCalcInput,
+  useTruckCalc,
+  useTruckPlan,
+} from './useTruckCalc';
 
 /** «Расчёт самосвалов»: trucks needed per type and month for the year plan. */
 export function TrucksPanel() {
@@ -19,7 +26,11 @@ export function TrucksPanel() {
   useAutoProductivity();
   useAutoPlacement();
   const input = useCalcInput();
-  const { result, issues, running, error, recalculate } = useTruckCalc(input);
+  const { result, issues, running, error, recalculate, run } = useTruckCalc(input);
+  const [view, setView] = useState<'type' | 'truck'>('type');
+  // The truck plan is heavier: solved only once its view has been opened.
+  const [planWanted, setPlanWanted] = useState(false);
+  const truckPlan = useTruckPlan(planWanted ? input : null, run);
   const [exporting, setExporting] = useState(false);
   const [tab, setTab] = useState('results');
 
@@ -34,7 +45,7 @@ export function TrucksPanel() {
     if (!input || !result) return;
     setExporting(true);
     try {
-      await exportTrucksXlsx(input, result);
+      await exportTrucksXlsx(input, result, truckPlan.plan);
     } finally {
       setExporting(false);
     }
@@ -57,7 +68,12 @@ export function TrucksPanel() {
           onChange={setTab}
           tabBarExtraContent={
             <Space wrap>
-              <Button size="small" disabled={!input} loading={running} onClick={recalculate}>
+              <Button
+                size="small"
+                disabled={!input}
+                loading={running || truckPlan.running}
+                onClick={recalculate}
+              >
                 {t('trucks.recalculate')}
               </Button>
               <Button
@@ -92,7 +108,24 @@ export function TrucksPanel() {
                   }
                 />
               ) : input ? (
-                <ResultsTab input={input} result={result} issues={issues} />
+                <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+                  <Segmented
+                    value={view}
+                    onChange={(v) => {
+                      setView(v === 'truck' ? 'truck' : 'type');
+                      if (v === 'truck') setPlanWanted(true);
+                    }}
+                    options={[
+                      { value: 'type', label: t('trucks.view.byType') },
+                      { value: 'truck', label: t('trucks.view.byTruck') },
+                    ]}
+                  />
+                  {view === 'type' ? (
+                    <ResultsTab input={input} result={result} issues={issues} />
+                  ) : (
+                    <TruckPlanView input={input} state={truckPlan} />
+                  )}
+                </Space>
               ) : (
                 needAll
               ),

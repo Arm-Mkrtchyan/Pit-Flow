@@ -5,7 +5,8 @@ import { useAppStore } from '../../store';
 import { buildMonthInputs, type CalcInput } from './calc';
 import { validSettings } from './defaults';
 import { unitsFromSheet } from './excavatorImport';
-import { FleetSolveCancelled, solveFleetInWorker } from './fleetClient';
+import { FleetSolveCancelled, solveFleetInWorker, solveTruckPlanInWorker } from './fleetClient';
+import type { TruckPlanResult } from './truckPlan';
 import { FleetFormatError, parseFleetWorkbook } from './parseFleet';
 import { ProductivityFormatError, parseProductivityWorkbook } from './parseProductivity';
 import { YearPlanFormatError, parseYearPlanWorkbook } from './parseYearPlan';
@@ -34,13 +35,15 @@ export interface TruckCalcState {
   error: string | null;
   /** Run the calculation again now (also after an error). */
   recalculate: () => void;
+  /** Changes on every «Recalculate». */
+  run: number;
 }
 
 /** Recalculate 300 ms after the last input change; the LPs run in a Web Worker. */
 export function useTruckCalc(input: CalcInput | null): TruckCalcState {
   const [run, setRun] = useState(0);
   const recalculate = useCallback(() => setRun((n) => n + 1), []);
-  const [state, setState] = useState<Omit<TruckCalcState, 'issues' | 'recalculate'>>({
+  const [state, setState] = useState<Omit<TruckCalcState, 'issues' | 'recalculate' | 'run'>>({
     result: null,
     running: false,
     error: null,
@@ -76,7 +79,49 @@ export function useTruckCalc(input: CalcInput | null): TruckCalcState {
     };
   }, [input, run]);
 
-  return { ...state, issues, recalculate };
+  return { ...state, issues, recalculate, run };
+}
+
+export interface TruckPlanState {
+  plan: TruckPlanResult | null;
+  running: boolean;
+  error: string | null;
+}
+
+/**
+ * Work plan of every truck (excavator and site per month), solved in a Web Worker 300 ms after the
+ * last input change; `run` changes with the «Recalculate» button.
+ */
+export function useTruckPlan(input: CalcInput | null, run: number): TruckPlanState {
+  const [state, setState] = useState<TruckPlanState>({ plan: null, running: false, error: null });
+  useEffect(() => {
+    if (!input) {
+      setState({ plan: null, running: false, error: null });
+      return;
+    }
+    setState((s) => ({ ...s, running: true, error: null }));
+    let cancel: (() => void) | null = null;
+    const timer = setTimeout(() => {
+      const handle = solveTruckPlanInWorker(input);
+      cancel = handle.cancel;
+      handle.promise.then(
+        (plan) => setState({ plan, running: false, error: null }),
+        (e: unknown) => {
+          if (e instanceof FleetSolveCancelled) return;
+          setState({
+            plan: null,
+            running: false,
+            error: e instanceof Error ? e.message : String(e),
+          });
+        },
+      );
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      cancel?.();
+    };
+  }, [input, run]);
+  return state;
 }
 
 type FileKind = 'plan' | 'fleet' | 'productivity' | 'placement';

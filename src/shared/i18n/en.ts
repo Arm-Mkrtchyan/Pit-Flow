@@ -1208,6 +1208,51 @@ export const en = {
   'trucks.warn.unplaced':
     'No excavator is placed at the loading place of these flows, so the average over the allowed models is used:',
   'trucks.warn.allYear': 'all year',
+  'trucks.view.byType': 'Trucks required',
+  'trucks.view.byTruck': 'Truck assignment to excavators',
+  'trucks.plan.intro':
+    "Optimised work plan of every truck: the excavator it works with each month, at that excavator's site, and the flows it hauls there. Whole trucks are assigned; the loading time comes from the excavator model and the haul from each flow's distance. Trucks stay with the same excavator unless moving saves a truck, and the load of a site is shared among its excavators by their working time.",
+  'trucks.plan.calculating': 'Optimising the truck plan…',
+  'trucks.plan.error': 'The truck plan could not be calculated: {error}',
+  'trucks.plan.kpi.peak': 'Peak trucks at work',
+  'trucks.plan.kpi.util': 'Mean truck utilisation',
+  'trucks.plan.kpi.moves': 'Moves to another excavator',
+  'trucks.plan.kpi.shortMonths': 'Months with uncovered volume',
+  'trucks.plan.col.truck': 'Truck',
+  'trucks.plan.col.months': 'Months at work',
+  'trucks.plan.work': 'at work',
+  'trucks.plan.reserve': 'reserve',
+  'trucks.plan.down': 'down',
+  'trucks.plan.noType': 'no type',
+  'trucks.plan.unplaced': 'no excavator',
+  'trucks.plan.moved': 'Moved here from another excavator.',
+  'trucks.plan.tip.place': 'Site: {place}',
+  'trucks.plan.tip.loader': 'Excavator: {name}',
+  'trucks.plan.tip.loaderNone':
+    'Excavator: none placed at this site; loading time is the average of the allowed models',
+  'trucks.plan.tip.flow': '{flow}: {share} % · {tonnes} {t} · cycle {cycle} {min}',
+  'trucks.plan.tip.util': 'Busy {util} % of its working time',
+  'trucks.plan.tip.reserve': 'In service, not needed this month.',
+  'trucks.plan.tip.down': 'КТГ or КИО is 0 this month.',
+  'trucks.plan.tip.noType': 'No productivity type: set it on the «Truck КТГ and КИО» tab.',
+  'trucks.plan.legend':
+    'Each cell: the excavator (coloured by site), the site and the share of working time the truck is busy; ↻ = moved from another excavator. Hover a cell for destinations, tonnes and cycle.',
+  'trucks.plan.loaders.title': 'How busy each excavator is',
+  'trucks.plan.loaders.legend':
+    "Each cell has two numbers: how many trucks work with the excavator that month, and how much of the excavator's working time (after КТГ and КИО) goes to loading them. 100 % = the excavator is busy all its working time. Red = over 100 %: the excavator cannot load the planned volume, so its site needs another excavator or less volume.",
+  'trucks.plan.loaders.tip':
+    'Site: {place}\nTrucks: {trucks}\nLoaded: {tonnes} {t}\nExcavator busy: {load}',
+  'trucks.plan.loaders.col': 'Excavator',
+  'trucks.plan.loaders.unplaced': '{place}: no excavator placed',
+  'trucks.plan.overload':
+    'In {count} case(s) an excavator cannot load its planned volume in its working time (red in «How busy each excavator is»). The volume is still in the plan.',
+  'trucks.plan.timeLimit':
+    '{months}: the solver stopped at its time limit; the plan is valid but may not be the best.',
+  'trucks.plan.failed': '{months}: no plan was found.',
+  'trucks.plan.shortage.title': 'Volume the truck plan does not cover',
+  'trucks.plan.shortage.none': 'The truck plan covers all volume.',
+  'trucks.export.sheetPlan': 'Truck plan',
+  'trucks.export.planTitle': 'Truck work plan {year}',
   'trucks.excCheck.nonePlaced':
     "Place the excavators on the Excavators tab to compare each place's tonnes with their capacity.",
   'trucks.excCheck.title': 'Excavators by loading place',
