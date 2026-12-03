@@ -1,5 +1,5 @@
 import type { HaulFlow, MonthValues, TruckPlan, TruckUse } from '../../types/domain';
-import { slug, uniqueId } from './defaults';
+import { placeOf, slug, uniqueId } from './defaults';
 import { findCol, num, readWorkbook, text, type Rows } from './workbook';
 
 /**
@@ -129,6 +129,7 @@ export function parseYearPlanRows(rows: Rows): TruckPlan | null {
       id,
       section,
       name,
+      place: placeOf(name),
       category: categoryOf(section),
       contractor,
       included: !contractor,

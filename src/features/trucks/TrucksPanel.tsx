@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Button, Popconfirm, Space, Tabs } from 'antd';
 import { t } from '../../shared/i18n/t';
 import { useAppStore } from '../../store';
+import { ExcavatorsTab } from './ExcavatorsTab';
 import { FleetTab } from './FleetTab';
 import { FlowsTab } from './FlowsTab';
 import { ResultsTab } from './ResultsTab';
@@ -106,6 +107,12 @@ export function TrucksPanel() {
               label: t('trucks.tab.types'),
               disabled: trucks.types.length === 0,
               children: <TypesTab />,
+            },
+            {
+              key: 'excavators',
+              label: t('trucks.tab.excavators'),
+              disabled: trucks.excavators.length === 0,
+              children: <ExcavatorsTab />,
             },
             {
               key: 'flows',

@@ -1,4 +1,4 @@
-import type { FleetTruck, TruckType } from '../../types/domain';
+import type { Excavator, FleetTruck, TruckType } from '../../types/domain';
 
 /*
  * Match a truck of the fleet list to a truck type by brand and model number, e.g.
@@ -73,4 +73,35 @@ export function matchFleet(
   return fleet.map((tr) =>
     tr.typeId !== null && ids.has(tr.typeId) ? tr : { ...tr, typeId: matchType(tr, types) },
   );
+}
+
+/** ЭКГ (electric rope shovel) is written in Cyrillic in the КТГ file and as «EKG» in the model list. */
+const EKG = /экг|ekg/i;
+
+/**
+ * Best matching excavator model for a row of the excavator КТГ sheet, e.g. «САТ 993» / 993 →
+ * Cat 993, CAT6040 → Cat 6040, PC1250 → PC1250, «ЭКГ 8И» → EKG; null for anything else (drill
+ * rigs, a loader without a model).
+ */
+export function matchExcavator(
+  row: { group: string; model: string },
+  models: readonly Excavator[],
+): string | null {
+  const label = `${row.group} ${row.model}`;
+  if (EKG.test(label)) return models.find((e) => EKG.test(e.name))?.id ?? null;
+  const f = features(row.model);
+  const tf: Features = { ...f, brands: new Set([...f.brands, ...features(row.group).brands]) };
+  if (!tf.number) {
+    const g = features(row.group);
+    Object.assign(tf, { number: g.number, prefix: g.prefix, suffix: g.suffix });
+  }
+  let best: { id: string; s: number } | null = null;
+  for (const e of models) {
+    // Exact model number only: a prefix match would take DM60 (a drill rig) for Cat 6040.
+    const ef = features(e.name);
+    if (EKG.test(e.name) || ef.number !== tf.number) continue;
+    const s = score(tf, ef);
+    if (s >= 6 && (!best || s > best.s)) best = { id: e.id, s };
+  }
+  return best?.id ?? null;
 }

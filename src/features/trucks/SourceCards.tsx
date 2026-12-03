@@ -41,7 +41,12 @@ export function SourceCards({ compact }: { compact: boolean }) {
       file: trucks.fleet.length > 0 ? trucks.sources.fleet : null,
       summary:
         trucks.fleet.length > 0
-          ? t('trucks.loaded.fleet', { trucks: trucks.fleet.length, matched })
+          ? [
+              t('trucks.loaded.fleet', { trucks: trucks.fleet.length, matched }),
+              ...(trucks.excavatorUnits.length > 0
+                ? [t('trucks.loaded.excUnits', { count: trucks.excavatorUnits.length })]
+                : []),
+            ].join(', ')
           : null,
       load: loadFleet,
     },

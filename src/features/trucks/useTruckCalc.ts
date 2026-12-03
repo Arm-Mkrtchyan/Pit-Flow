@@ -4,6 +4,7 @@ import { t } from '../../shared/i18n/t';
 import { useAppStore } from '../../store';
 import { buildMonthInputs, type CalcInput } from './calc';
 import { validSettings } from './defaults';
+import { unitsFromSheet } from './excavatorImport';
 import { FleetSolveCancelled, solveFleetInWorker } from './fleetClient';
 import { FleetFormatError, parseFleetWorkbook } from './parseFleet';
 import { ProductivityFormatError, parseProductivityWorkbook } from './parseProductivity';
@@ -14,13 +15,13 @@ import { assembleResult, inputIssues, type InputIssues, type TruckCalcResult } f
 /** Inputs of the calculation, or null while a file is missing. */
 export function useCalcInput(): CalcInput | null {
   const trucks = useAppStore((s) => s.trucks);
-  const { plan, fleet, types, excavators, settings } = trucks;
+  const { plan, fleet, types, excavators, excavatorUnits, settings } = trucks;
   return useMemo(
     () =>
       plan && fleet.length > 0 && types.length > 0
-        ? { plan, fleet, types, excavators, settings: validSettings(settings) }
+        ? { plan, fleet, types, excavators, excavatorUnits, settings: validSettings(settings) }
         : null,
-    [plan, fleet, types, excavators, settings],
+    [plan, fleet, types, excavators, excavatorUnits, settings],
   );
 }
 
@@ -84,6 +85,7 @@ export function useTruckFiles() {
   const [loading, setLoading] = useState<FileKind | null>(null);
   const importTruckPlan = useAppStore((s) => s.importTruckPlan);
   const importFleet = useAppStore((s) => s.importFleet);
+  const importExcavatorUnits = useAppStore((s) => s.importExcavatorUnits);
   const importProductivity = useAppStore((s) => s.importProductivity);
 
   const run = useCallback(
@@ -118,18 +120,30 @@ export function useTruckFiles() {
     run('fleet', f, async (buffer) => {
       const parsed = await parseFleetWorkbook(buffer);
       importFleet(parsed.trucks, f.name);
+      if (parsed.excavators) {
+        const { excavators, excavatorUnits } = useAppStore.getState().trucks;
+        const imported = unitsFromSheet(parsed.excavators, excavators, excavatorUnits);
+        if (imported.units.length > 0) importExcavatorUnits(imported.units);
+        void message.info(
+          t('trucks.excImport.done', { count: imported.units.length }) +
+            (imported.skipped.length > 0
+              ? ' ' + t('trucks.excImport.skipped', { names: imported.skipped.join(', ') })
+              : ''),
+          8,
+        );
+      }
       if (parsed.clamped > 0) void message.warning(t('trucks.clamped', { count: parsed.clamped }));
     });
   const loadProductivity = (f: File) =>
     run('productivity', f, async (buffer) => {
       const parsed = await parseProductivityWorkbook(buffer);
-      importProductivity(parsed.types, parsed.excavators, f.name);
+      importProductivity(parsed.types, parsed.excavators, parsed.units, f.name);
     });
 
   const loadBuiltin = () =>
     run('productivity', new File([], BUILTIN_PRODUCTIVITY_NAME), async () => {
       const parsed = await loadBuiltinProductivity();
-      importProductivity(parsed.types, parsed.excavators, BUILTIN_PRODUCTIVITY_NAME);
+      importProductivity(parsed.types, parsed.excavators, parsed.units, BUILTIN_PRODUCTIVITY_NAME);
     });
 
   return { loading, loadPlan, loadFleet, loadProductivity, loadBuiltin };
@@ -149,7 +163,12 @@ export function useAutoProductivity(): void {
     loadBuiltinProductivity().then(
       (parsed) => {
         if (!cancelled) {
-          importProductivity(parsed.types, parsed.excavators, BUILTIN_PRODUCTIVITY_NAME);
+          importProductivity(
+            parsed.types,
+            parsed.excavators,
+            parsed.units,
+            BUILTIN_PRODUCTIVITY_NAME,
+          );
         }
       },
       (e: unknown) => {

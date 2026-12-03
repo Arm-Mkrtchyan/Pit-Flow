@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import {
   Alert,
   Button,
-  Card,
   Checkbox,
   InputNumber,
   Popconfirm,
@@ -213,7 +212,6 @@ export function TypesTab() {
         columns={columns}
         expandable={{ expandedRowRender: (k) => <CycleTable type={k} /> }}
       />
-      <ExcavatorsCard />
     </Space>
   );
 }
@@ -374,89 +372,5 @@ function CycleTable({ type }: { type: TruckType }) {
         ]}
       />
     </Space>
-  );
-}
-
-function ExcavatorsCard() {
-  const excavators = useAppStore((s) => s.trucks.excavators);
-  const addExcavator = useAppStore((s) => s.addExcavator);
-  const removeExcavator = useAppStore((s) => s.removeExcavator);
-  const updateExcavator = useAppStore((s) => s.updateExcavator);
-  return (
-    <Card
-      size="small"
-      title={t('trucks.exc.title')}
-      extra={
-        <Button size="small" onClick={addExcavator}>
-          {t('trucks.exc.add')}
-        </Button>
-      }
-    >
-      <Table<Excavator>
-        size="small"
-        rowKey="id"
-        pagination={false}
-        dataSource={excavators}
-        columns={[
-          {
-            title: t('trucks.types.col.excavator'),
-            key: 'name',
-            render: (_, e) => (
-              <InputSmallText
-                value={e.name}
-                width="180px"
-                onChange={(name) => name && updateExcavator(e.id, { name })}
-              />
-            ),
-          },
-          {
-            title: `${t('trucks.exc.col.bucket')}, ${unit('m³')}`,
-            key: 'bucket',
-            render: (_, e) => (
-              <InputNumber
-                size="small"
-                min={0}
-                step={0.1}
-                controls={false}
-                value={e.bucketM3}
-                status={e.bucketM3 <= 0 ? 'error' : undefined}
-                onChange={(v) => v !== null && updateExcavator(e.id, { bucketM3: v })}
-                style={{ width: 80 }}
-              />
-            ),
-          },
-          {
-            title: t('trucks.exc.col.quantity'),
-            key: 'quantity',
-            render: (_, e) => (
-              <InputNumber
-                size="small"
-                min={0}
-                step={1}
-                precision={0}
-                value={e.quantity}
-                onChange={(v) => v !== null && updateExcavator(e.id, { quantity: v })}
-                style={{ width: 80 }}
-              />
-            ),
-          },
-          {
-            title: '',
-            key: 'actions',
-            width: 80,
-            render: (_, e) => (
-              <Popconfirm
-                title={t('trucks.exc.removeConfirm')}
-                onConfirm={() => removeExcavator(e.id)}
-              >
-                <Button size="small" type="link" danger>
-                  {t('trucks.fleet.remove')}
-                </Button>
-              </Popconfirm>
-            ),
-          },
-        ]}
-      />
-    </Card>
   );
 }

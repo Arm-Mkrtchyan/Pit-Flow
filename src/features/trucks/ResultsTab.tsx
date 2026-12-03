@@ -20,6 +20,7 @@ import { fmtInt, fmtOneDecimal, fmtTonnes, fmtTwoDecimals } from '../../shared/f
 import type { CalcInput } from './calc';
 import { MONTHS } from './defaults';
 import { USE_COLOR, ceilTrucks, monthName, monthNames, workLabel } from './labels';
+import { ExcavatorCheck } from './ExcavatorCheck';
 import type { FlowShortage, InputIssues, TruckCalcResult, TypeMonth } from './results';
 
 interface Props {
@@ -221,6 +222,7 @@ export function ResultsTab({ input, result, issues }: Props) {
           message={t('trucks.warn.noExcavator', { types: issues.typesWithoutExcavator.join(', ') })}
         />
       )}
+      <UnplacedAlert input={input} result={result} />
 
       <Row gutter={[16, 16]}>
         <Col xs={12} md={6}>
@@ -288,7 +290,39 @@ export function ResultsTab({ input, result, issues }: Props) {
           columns={shortageColumns}
         />
       )}
+
+      <ExcavatorCheck result={result} />
     </Space>
+  );
+}
+
+/** Flows whose loading place has no excavator, so their loading time is the model average. */
+function UnplacedAlert({ input, result }: { input: CalcInput; result: TruckCalcResult }) {
+  if (result.unplaced.length === 0) return null;
+  const anyPlaced = input.excavatorUnits.some((u) => u.place.some((p) => p !== null));
+  if (!anyPlaced) {
+    return <Alert type="info" showIcon message={t('trucks.warn.noPlacement')} />;
+  }
+  const flows = new Map(input.plan.flows.map((f) => [f.id, f]));
+  return (
+    <Alert
+      type="warning"
+      showIcon
+      message={t('trucks.warn.unplaced')}
+      description={
+        <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+          {result.unplaced.map((u) => (
+            <li key={u.flowId}>
+              <Typography.Text strong>{flows.get(u.flowId)?.place ?? ''}</Typography.Text>
+              {` — ${flows.get(u.flowId)?.section ?? ''}: ${flows.get(u.flowId)?.name ?? u.flowId} — `}
+              {u.months.length === MONTHS
+                ? t('trucks.warn.allYear')
+                : u.months.map((m) => monthName(m)).join(', ')}
+            </li>
+          ))}
+        </ul>
+      }
+    />
   );
 }
 

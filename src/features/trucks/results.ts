@@ -1,5 +1,14 @@
 import type { TruckUse } from '../../types/domain';
-import { buildMonthInputs, cycle, readiness, usableExcavators, type CalcInput } from './calc';
+import {
+  buildMonthInputs,
+  cycle,
+  daysInMonth,
+  excavatorRate,
+  placedModels,
+  readiness,
+  usableExcavators,
+  type CalcInput,
+} from './calc';
 import { MONTHS } from './defaults';
 import type { MonthSolution } from './fleetModel';
 
@@ -37,11 +46,30 @@ export interface FlowShortage {
   extraTrucks: number | null;
 }
 
+/** Excavators at one loading place in one month. */
+export interface PlaceMonth {
+  /** Tonnes of the included flows loaded here. */
+  tonnes: number;
+  /** Machines placed here and in service (КТГ > 0). */
+  placed: number;
+  /** Monthly capacity of those machines, t (with КТГ·КИО). */
+  capacity: number;
+  /**
+   * Machines needed: tonnes ÷ capacity of one machine (of those here, else of all in service);
+   * null when it cannot be sized (no machine in service anywhere).
+   */
+  required: number | null;
+}
+
 export interface TruckCalcResult {
   /** typeId → 12 months. */
   byType: Record<string, TypeMonth[]>;
   assignments: FlowAssignment[];
   shortages: FlowShortage[];
+  /** Loading place → 12 months; places of included flows and places with machines. */
+  byPlace: Record<string, PlaceMonth[]>;
+  /** Included flows with tonnes but no machine placed at their place, with the months. */
+  unplaced: Array<{ flowId: string; months: number[] }>;
 }
 
 /** Join the LP solutions with the productivity numbers shown on the page. */
@@ -49,7 +77,7 @@ export function assembleResult(
   input: CalcInput,
   solutions: readonly MonthSolution[],
 ): TruckCalcResult {
-  const { plan, fleet, types, excavators, settings } = input;
+  const { plan, fleet, types, excavators, excavatorUnits, settings } = input;
   const months = buildMonthInputs(input);
   const flows = new Map(plan.flows.map((f) => [f.id, f]));
   const byType: TruckCalcResult['byType'] = {};
@@ -73,7 +101,13 @@ export function assembleResult(
         const cell = byType[typeId]?.[m];
         if (!k || !cell) continue;
         cell.required += trucks;
-        const c = cycle(k, excavators, settings, flow.distanceKm[m] ?? 0);
+        const c = cycle(
+          k,
+          excavators,
+          settings,
+          flow.distanceKm[m] ?? 0,
+          placedModels(excavatorUnits, flow.place, m),
+        );
         const cap = months[m]?.capacity[flowId]?.[typeId] ?? 0;
         assignments.push({
           flowId,
@@ -102,7 +136,53 @@ export function assembleResult(
       });
     }
   }
-  return { byType, assignments, shortages };
+  return { byType, assignments, shortages, ...excavatorCheck(input) };
+}
+
+/** Excavator capacity per loading place and month, against the tonnes loaded there. */
+function excavatorCheck(input: CalcInput): Pick<TruckCalcResult, 'byPlace' | 'unplaced'> {
+  const { plan, types, excavators, excavatorUnits: units, settings } = input;
+  const flows = plan.flows.filter((f) => f.included);
+  const rate = new Map(
+    excavators.map((e) => [e.id, excavatorRate(e, types, excavators, settings) ?? 0]),
+  );
+  /** Monthly tonnes of one machine in month m (0 when out of service or without a model). */
+  const unitCapacity = (u: (typeof units)[number], m: number) => {
+    const hours = settings.hoursPerDay * daysInMonth(plan.year, m);
+    const r = u.modelId !== null ? (rate.get(u.modelId) ?? 0) : 0;
+    return r * hours * (u.ktg[m] ?? 0) * (u.kio[m] ?? 0);
+  };
+  const places = new Set<string>(flows.map((f) => f.place));
+  for (const u of units) for (const p of u.place) if (p !== null) places.add(p);
+
+  const byPlace: TruckCalcResult['byPlace'] = {};
+  for (const place of places) {
+    byPlace[place] = Array.from({ length: MONTHS }, (_, m) => {
+      const tonnes = flows
+        .filter((f) => f.place === place)
+        .reduce((a, f) => a + (f.tonnes[m] ?? 0), 0);
+      const caps = units
+        .filter((u) => u.place[m] === place)
+        .map((u) => unitCapacity(u, m))
+        .filter((c) => c > 0);
+      const capacity = caps.reduce((a, b) => a + b, 0);
+      const everywhere = units.map((u) => unitCapacity(u, m)).filter((c) => c > 0);
+      const one =
+        caps.length > 0
+          ? capacity / caps.length
+          : everywhere.length > 0
+            ? everywhere.reduce((a, b) => a + b, 0) / everywhere.length
+            : 0;
+      return { tonnes, placed: caps.length, capacity, required: one > 0 ? tonnes / one : null };
+    });
+  }
+  const unplaced = flows.flatMap((f) => {
+    const months = Array.from({ length: MONTHS }, (_, m) => m).filter(
+      (m) => (f.tonnes[m] ?? 0) > 0 && placedModels(units, f.place, m) === undefined,
+    );
+    return months.length > 0 ? [{ flowId: f.id, months }] : [];
+  });
+  return { byPlace, unplaced };
 }
 
 /** Problems with the inputs that the page shows as warnings. */

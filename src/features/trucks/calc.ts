@@ -1,5 +1,6 @@
 import type {
   Excavator,
+  ExcavatorUnit,
   FleetTruck,
   TruckPlan,
   TruckSettings,
@@ -12,7 +13,9 @@ import { MONTHS, workPriority } from './defaults';
  *   ρL = ρ / swell                                loose density (ρ in-situ, setting), t/m³
  *   Q  = payload                                  load per trip, t (body = payload ÷ ρL)
  *   n_e = ⌈Q / (bucket_e · fill · ρL)⌉            bucket passes with excavator e
- *   L  = mean over allowed e of n_e · cycle_e / 60  loading time, min
+ *   L  = mean over e of n_e · cycle_e / 60      loading time, min; e = the machines placed at the
+ *        flow's loading place that month (in service, of a model allowed for k), counted once per
+ *        machine; when no machine is placed there, every allowed model once
  *   C  = L + 2 · d / v · 60 + spotLoad + spotDump + dump   cycle, min
  *   P  = Q · 60 / C                               t per calendar hour
  * One truck in a month: P · hoursPerDay · days · КТГ · КИО (КТГ first, then КИО).
@@ -42,13 +45,25 @@ export function usableExcavators(type: TruckType, excavators: readonly Excavator
   );
 }
 
+/**
+ * Truck cycle on a haul of `distanceKm`. `placed` = model ids of the machines loading the flow
+ * (one per machine, repeats allowed); omitted = the average over every allowed model.
+ */
 export function cycle(
   type: TruckType,
   excavators: readonly Excavator[],
   settings: TruckSettings,
   distanceKm: number,
+  placed?: readonly string[],
 ): CycleBreakdown | null {
-  const usable = usableExcavators(type, excavators);
+  const allowed = usableExcavators(type, excavators);
+  const byId = new Map(allowed.map((e) => [e.id, e]));
+  const usable = placed
+    ? placed.flatMap((id) => {
+        const e = byId.get(id);
+        return e ? [e] : [];
+      })
+    : allowed;
   const density = settings.densityInSitu;
   if (usable.length === 0 || type.payloadT <= 0 || type.speedKmh <= 0 || density <= 0) return null;
   const loose = density / Math.max(settings.swellFactor, 1e-6);
@@ -75,6 +90,26 @@ export function cycle(
     cycleMin,
     tph: (loadT * 60) / cycleMin,
   };
+}
+
+/**
+ * Tonnes per calendar hour of one machine of an excavator model, before its КТГ and КИО: one truck
+ * every (loading time + spotting at loading), i.e. payload · 60 ÷ (n · cycle / 60 + spotLoad),
+ * averaged over the truck types it may load. Null when it loads no type.
+ */
+export function excavatorRate(
+  model: Excavator,
+  types: readonly TruckType[],
+  excavators: readonly Excavator[],
+  settings: TruckSettings,
+): number | null {
+  const rates = types.flatMap((k) => {
+    if (k.uses.length + k.backupUses.length === 0) return [];
+    const c = cycle(k, excavators, settings, 0, [model.id]);
+    const minutes = c ? c.loadMin + k.spotLoadMin : 0;
+    return c && minutes > 0 ? [(c.loadT * 60) / minutes] : [];
+  });
+  return rates.length > 0 ? rates.reduce((a, b) => a + b, 0) / rates.length : null;
 }
 
 /** In-service trucks of a type in a month (КТГ > 0) and their mean КТГ·КИО. */
@@ -106,6 +141,22 @@ export function readiness(fleet: readonly FleetTruck[], typeId: string, month: n
     : { available: 0, factor: 0, ktg: 0, kio: 0 };
 }
 
+/**
+ * Model ids of the machines loading at `place` in `month`: placed there and in service (КТГ > 0),
+ * one entry per machine. Undefined when no machine is placed there at all (then the loading time
+ * is the average over the allowed models); an empty list when the machines there are all out of
+ * service (nothing can be loaded).
+ */
+export function placedModels(
+  units: readonly ExcavatorUnit[],
+  place: string,
+  month: number,
+): string[] | undefined {
+  const here = units.filter((u) => u.place[month] === place);
+  if (here.length === 0) return undefined;
+  return here.flatMap((u) => (u.modelId !== null && (u.ktg[month] ?? 0) > 0 ? [u.modelId] : []));
+}
+
 /** Everything the LP needs for one month, plus the numbers shown next to the result. */
 export interface MonthInput {
   month: number;
@@ -127,6 +178,7 @@ export interface CalcInput {
   fleet: readonly FleetTruck[];
   types: readonly TruckType[];
   excavators: readonly Excavator[];
+  excavatorUnits: readonly ExcavatorUnit[];
   settings: TruckSettings;
 }
 
@@ -139,7 +191,7 @@ function typicalFactor(fleet: readonly FleetTruck[], typeId: string): number | n
 }
 
 export function buildMonthInputs(input: CalcInput): MonthInput[] {
-  const { plan, fleet, types, excavators, settings } = input;
+  const { plan, fleet, types, excavators, excavatorUnits, settings } = input;
   const flows = plan.flows.filter((f) => f.included);
   const typical = new Map(types.map((k) => [k.id, typicalFactor(fleet, k.id)]));
   return Array.from({ length: MONTHS }, (_, m) => {
@@ -161,10 +213,11 @@ export function buildMonthInputs(input: CalcInput): MonthInput[] {
       // Base capacity (before КТГ·КИО) of every allowed type that can load and haul the flow.
       const base = new Map<string, number>();
       const backupTypes = new Set<string>();
+      const placed = placedModels(excavatorUnits, f.place, m);
       for (const k of types) {
         const priority = workPriority(k, f.category);
         if (priority === null) continue;
-        const c = cycle(k, excavators, settings, f.distanceKm[m] ?? 0);
+        const c = cycle(k, excavators, settings, f.distanceKm[m] ?? 0, placed);
         if (!c) continue;
         base.set(k.id, c.tph * hours);
         if (priority === 'backup') backupTypes.add(k.id);

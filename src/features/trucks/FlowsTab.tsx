@@ -1,4 +1,4 @@
-import { Alert, InputNumber, Select, Space, Switch, Table, Tag, Typography } from 'antd';
+import { Alert, InputNumber, Select, Space, Switch, Table, Tag, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { HaulFlow, TruckUse } from '../../types/domain';
 import { TRUCK_USES } from '../../types/domain';
@@ -7,6 +7,8 @@ import { fmtNumber, fmtTonnes } from '../../shared/format';
 import { useAppStore } from '../../store';
 import { MONTHS } from './defaults';
 import { USE_COLOR, monthNames, workLabel } from './labels';
+import { PlaceInput } from './PlaceInput';
+import { flowPlaces } from './places';
 
 const months = Array.from({ length: MONTHS }, (_, m) => m);
 const sum = (v: readonly number[]) => v.reduce((a, b) => a + b, 0);
@@ -16,6 +18,7 @@ export function FlowsTab() {
   const plan = useAppStore((s) => s.trucks.plan);
   const updateFlow = useAppStore((s) => s.updateFlow);
   if (!plan) return null;
+  const places = flowPlaces(plan.flows);
   const counted = sum(plan.flows.filter((f) => f.included).map((f) => sum(f.tonnes)));
 
   const columns: ColumnsType<HaulFlow> = [
@@ -34,6 +37,22 @@ export function FlowsTab() {
             {f.section}
           </Typography.Text>
         </Space>
+      ),
+    },
+    {
+      title: (
+        <Tooltip title={t('trucks.flows.place.help')}>
+          <span>{t('trucks.flows.col.place')}</span>
+        </Tooltip>
+      ),
+      key: 'place',
+      width: 220,
+      render: (_, f) => (
+        <PlaceInput
+          value={f.place}
+          places={places}
+          onChange={(place) => updateFlow(f.id, { place })}
+        />
       ),
     },
     {

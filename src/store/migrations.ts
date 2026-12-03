@@ -2,14 +2,19 @@ import type { Block, DrillAssignment, DrillModel, DrillUnit } from '../types/dom
 import { defaultDrilling, defaultModels, defaultRigs } from '../features/drilling/defaults';
 import { fromLegacyBlocks } from '../features/drilling/drillSource';
 import { matchModel } from '../features/drilling/rigList';
-import { defaultTrucks, defaultTypeRules } from '../features/trucks/defaults';
+import {
+  defaultTrucks,
+  defaultTypeRules,
+  placeOf,
+  unitsFromQuantities,
+} from '../features/trucks/defaults';
 import type { Excavator } from '../types/domain';
 
 /**
  * Persisted-state migrations. Bump PERSIST_VERSION whenever the persisted shape changes and
  * add a step `from → from + 1`. Steps run in order from the stored version to the current one.
  */
-export const PERSIST_VERSION = 20;
+export const PERSIST_VERSION = 21;
 
 type Step = (state: Record<string, unknown>) => Record<string, unknown>;
 
@@ -156,6 +161,40 @@ const STEPS: Record<number, Step> = {
     return {
       ...s,
       trucks: { ...tr, settings: { ...(tr.settings as object), spreadLoad: false } },
+    };
+  },
+  // v20 → v21: excavator machines placed by loading place. Every flow gets its loading place from
+  // its name; the model quantity becomes that many machines (not placed, КТГ = КИО = 1) and is no
+  // longer stored on the model.
+  20: (s) => {
+    const tr = s.trucks as Record<string, unknown>;
+    const plan = tr.plan as { flows?: Array<Record<string, unknown>> } | null;
+    // Persisted v20 excavators were validated (with their quantity) when they were stored.
+    const models = (tr.excavators ?? []) as Array<Excavator & { quantity?: number }>;
+    const excavators: Excavator[] = models.map(({ id, name, bucketM3 }) => ({
+      id,
+      name,
+      bucketM3,
+    }));
+    return {
+      ...s,
+      trucks: {
+        ...tr,
+        plan: plan
+          ? {
+              ...plan,
+              flows: (plan.flows ?? []).map((f) => ({
+                ...f,
+                place: placeOf(typeof f.name === 'string' ? f.name : ''),
+              })),
+            }
+          : null,
+        excavators,
+        excavatorUnits: unitsFromQuantities(
+          excavators,
+          (e) => models.find((m) => m.id === e.id)?.quantity ?? 0,
+        ),
+      },
     };
   },
 };

@@ -7,6 +7,8 @@ import { findCol, num, readWorkbook, text, type Rows, type SheetRows } from './w
  *   № | Модель | Серийный номер | Год выпуска | Гаражный номер | Наработка | 12 × (КТГ, КИО)
  * Rows with only column A filled are group headers («САТ 777»); «Общая КТГ и КИО» rows are
  * averages and are skipped. Values outside 0…1 are clamped.
+ * The excavator sheet («КТГ-ПиБ Т», loading and drilling equipment) has the same layout and is
+ * read too, when present.
  */
 
 export class FleetFormatError extends Error {
@@ -15,12 +17,29 @@ export class FleetFormatError extends Error {
   }
 }
 
+/** One machine row of a КТГ/КИО sheet. */
+export interface CoefRow {
+  /** Group header above it, e.g. «САТ 993». */
+  group: string;
+  model: string;
+  serial: string;
+  garageNo: string;
+  year: number | null;
+  ktg: number[];
+  kio: number[];
+}
+
 export interface ParsedFleet {
   sheet: string;
   trucks: FleetTruck[];
+  /** Rows of the excavator sheet («КТГ-ПиБ Т»); null when the file has none. */
+  excavators: CoefRow[] | null;
   /** Values outside 0…1 that were clamped. */
   clamped: number;
 }
+
+/** The loading and drilling equipment sheet: «КТГ-ПиБ Т». */
+const EXCAVATOR_SHEET = /пиб/i;
 
 const SUMMARY = /общая|итого|средн|всего/i;
 
@@ -67,7 +86,7 @@ function findLayout(rows: Rows): Layout | null {
 function pickSheet(sheets: SheetRows[]): { sheet: SheetRows; layout: Layout } | null {
   const ordered = [
     ...sheets.filter((s) => /-\s*т\s*т\s*$/i.test(s.name.trim())),
-    ...sheets.filter((s) => !/-\s*т\s*т\s*$/i.test(s.name.trim())),
+    ...sheets.filter((s) => !/-\s*т\s*т\s*$/i.test(s.name.trim()) && !EXCAVATOR_SHEET.test(s.name)),
   ];
   for (const sheet of ordered) {
     const layout = findLayout(sheet.rows);
@@ -76,13 +95,9 @@ function pickSheet(sheets: SheetRows[]): { sheet: SheetRows; layout: Layout } | 
   return null;
 }
 
-export async function parseFleetWorkbook(buffer: ArrayBuffer): Promise<ParsedFleet> {
-  const picked = pickSheet(await readWorkbook(buffer));
-  if (!picked) throw new FleetFormatError();
-  const { sheet, layout } = picked;
-  const { rows } = sheet;
-  const trucks: FleetTruck[] = [];
-  const ids = new Set<string>();
+/** Machine rows below the КТГ/КИО header; group headers and «Общая» rows are skipped. */
+function readRows(rows: Rows, layout: Layout): { rows: CoefRow[]; clamped: number } {
+  const out: CoefRow[] = [];
   let group = '';
   let clamped = 0;
   const read = (v: unknown) => {
@@ -91,7 +106,6 @@ export async function parseFleetWorkbook(buffer: ArrayBuffer): Promise<ParsedFle
     if (c !== n) clamped++;
     return c;
   };
-
   for (let r = layout.head + 1; r < rows.length; r++) {
     const row = rows[r] ?? [];
     const first = text(row[0]);
@@ -104,21 +118,39 @@ export async function parseFleetWorkbook(buffer: ArrayBuffer): Promise<ParsedFle
       continue;
     }
     if (!model && !first) continue;
-    const garageNo = layout.garage >= 0 ? text(row[layout.garage]) : '';
-    const name = model || group;
-    const id = uniqueId(slug(`${name}-${garageNo || trucks.length + 1}`), ids);
-    ids.add(id);
-    trucks.push({
-      id,
-      typeId: null,
+    out.push({
       group,
-      model: name,
+      model: model || group,
       serial: layout.serial >= 0 ? text(row[layout.serial]) : '',
-      garageNo,
+      garageNo: layout.garage >= 0 ? text(row[layout.garage]) : '',
       year: layout.year >= 0 ? (num(row[layout.year]) ?? null) : null,
       ktg: layout.pairs.map((p) => read(row[p.ktg])),
       kio: layout.pairs.map((p) => read(row[p.kio])),
     });
   }
-  return { sheet: sheet.name, trucks, clamped };
+  return { rows: out, clamped };
+}
+
+export async function parseFleetWorkbook(buffer: ArrayBuffer): Promise<ParsedFleet> {
+  const sheets = await readWorkbook(buffer);
+  const picked = pickSheet(sheets);
+  if (!picked) throw new FleetFormatError();
+  const { sheet, layout } = picked;
+  const read = readRows(sheet.rows, layout);
+  const ids = new Set<string>();
+  const trucks: FleetTruck[] = read.rows.map((r, i) => {
+    const id = uniqueId(slug(`${r.model}-${r.garageNo || i + 1}`), ids);
+    ids.add(id);
+    return { id, typeId: null, ...r };
+  });
+
+  const excSheet = sheets.find((sh) => EXCAVATOR_SHEET.test(sh.name));
+  const excLayout = excSheet ? findLayout(excSheet.rows) : null;
+  const exc = excSheet && excLayout ? readRows(excSheet.rows, excLayout) : null;
+  return {
+    sheet: sheet.name,
+    trucks,
+    excavators: exc?.rows ?? null,
+    clamped: read.clamped + (exc?.clamped ?? 0),
+  };
 }

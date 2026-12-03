@@ -177,6 +177,7 @@ const trucks = z.object({
           id: z.string().min(1),
           section: z.string(),
           name: z.string(),
+          place: z.string(),
           category: truckUse,
           contractor: z.boolean(),
           included: z.boolean(),
@@ -219,7 +220,16 @@ const trucks = z.object({
       id: z.string().min(1),
       name: z.string(),
       bucketM3: finite.min(0),
-      quantity: finite.min(0),
+    }),
+  ),
+  excavatorUnits: z.array(
+    z.object({
+      id: z.string().min(1),
+      modelId: z.string().nullable(),
+      name: z.string(),
+      place: z.array(z.string().nullable()).length(12),
+      ktg: months,
+      kio: months,
     }),
   ),
   settings: z.object({

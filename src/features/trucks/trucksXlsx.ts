@@ -8,7 +8,8 @@ import type { TruckCalcResult } from './results';
 
 /*
  * Excel export of the truck calculation: trucks by type and month (required, in service, extra),
- * trucks per flow and type, and the volume the fleet does not cover.
+ * trucks per flow and type, the volume the fleet does not cover, and the excavators needed and
+ * placed per loading place.
  */
 
 const HEAD_FILL = 'FFD9E1F2';
@@ -175,6 +176,40 @@ export async function exportTrucksXlsx(input: CalcInput, result: TruckCalcResult
     row.eachCell({ includeEmpty: true }, thin);
   }
   [14, 48, 16, 16, 24].forEach((w, i) => (wsh.getColumn(i + 1).width = w));
+
+  // 4. Excavators by loading place: needed and placed (in service) per month.
+  const we = wb.addWorksheet(t('trucks.tab.excavators'));
+  title(we, t('trucks.excCheck.title'), 2 + MONTHS);
+  we.addRow([]);
+  const eh = we.addRow([t('trucks.flows.col.place'), '', ...names]);
+  styleHeader(we, eh.number, 2 + MONTHS);
+  for (const [place, pm] of Object.entries(result.byPlace)) {
+    if (!pm.some((c) => c.tonnes > 0 || c.placed > 0)) continue;
+    const lines: Array<[string, Array<number | null>, string]> = [
+      [`${t('trucks.flows.tonnes')}, ${unit('t')}`, pm.map((c) => Math.round(c.tonnes)), '#,##0'],
+      [
+        t('trucks.export.required'),
+        pm.map((c) => (c.required === null ? null : ceilTrucks(c.required))),
+        '0',
+      ],
+      [t('trucks.excTab.placedInService'), pm.map((c) => c.placed), '0'],
+    ];
+    lines.forEach(([label, values, fmt], i) => {
+      const row = we.addRow([i === 0 ? place : '', label, ...values]);
+      row.eachCell({ includeEmpty: true }, (cell, c) => {
+        if (c <= 2 + MONTHS) thin(cell);
+        if (c > 2) cell.numFmt = fmt;
+        if (i === 0 && c === 1) cell.font = { bold: true };
+        const pmc = pm[c - 3];
+        if (i === 1 && pmc && c > 2 && pmc.tonnes > 0 && pmc.capacity < pmc.tonnes - 1e-6) {
+          cell.font = { color: { argb: EXTRA_FONT }, bold: true };
+        }
+      });
+    });
+  }
+  we.getColumn(1).width = 30;
+  we.getColumn(2).width = 22;
+  for (let c = 3; c <= 2 + MONTHS; c++) we.getColumn(c).width = 11;
 
   const out = await wb.xlsx.writeBuffer();
   downloadBlob(

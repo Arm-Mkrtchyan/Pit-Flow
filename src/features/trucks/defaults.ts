@@ -1,5 +1,6 @@
 import type {
   Excavator,
+  ExcavatorUnit,
   MonthValues,
   TruckSettings,
   TruckType,
@@ -22,6 +23,7 @@ export const defaultTrucks = (): TrucksState => ({
   fleet: [],
   types: [],
   excavators: [],
+  excavatorUnits: [],
   settings: { ...DEFAULT_TRUCK_SETTINGS },
   sources: { plan: null, fleet: null, productivity: null },
 });
@@ -105,6 +107,61 @@ export function workPriority(type: TruckType, use: TruckUse): 'main' | 'backup' 
   if (type.uses.includes(use)) return 'main';
   if (type.backupUses.includes(use)) return 'backup';
   return null;
+}
+
+/** Default readiness of an excavator until its КТГ and КИО are known. */
+export const DEFAULT_EXCAVATOR_COEF = 1;
+
+/** A new excavator machine of a model: not placed, КТГ and КИО at the default. */
+export function newExcavatorUnit(
+  model: Pick<Excavator, 'id' | 'name'> | null,
+  name: string,
+  taken: ReadonlySet<string>,
+): ExcavatorUnit {
+  return {
+    id: uniqueId(slug(name), taken),
+    modelId: model?.id ?? null,
+    name,
+    place: Array.from({ length: MONTHS }, () => null),
+    ktg: Array.from({ length: MONTHS }, () => DEFAULT_EXCAVATOR_COEF),
+    kio: Array.from({ length: MONTHS }, () => DEFAULT_EXCAVATOR_COEF),
+  };
+}
+
+/** Machines for model quantities: "Cat 993 №1" … "Cat 993 №6". */
+export function unitsFromQuantities(
+  models: readonly Excavator[],
+  quantity: (model: Excavator) => number,
+): ExcavatorUnit[] {
+  const taken = new Set<string>();
+  const units: ExcavatorUnit[] = [];
+  for (const e of models) {
+    const n = Math.max(0, Math.round(quantity(e)));
+    for (let i = 1; i <= n; i++) {
+      const u = newExcavatorUnit(e, `${e.name} №${i}`, taken);
+      taken.add(u.id);
+      units.push(u);
+    }
+  }
+  return units;
+}
+
+/**
+ * Loading place of a plan flow from its name: «из Южного участка» → «Южный участок», «Из склада
+ * LG на ККД» → «Склад LG», «Перевозка временного отвала (SB)» → «Отвал SB». A name that names no
+ * known place is its own place; the planner can change it.
+ */
+export function placeOf(name: string): string {
+  const n = name.toLowerCase();
+  if (/северо-?\s*запад/.test(n)) return 'Северо-западный отвал';
+  if (/южн/.test(n)) return 'Южный участок';
+  if (/северн/.test(n)) return 'Северный участок';
+  if (/западн/.test(n)) return 'Западный участок';
+  if (/спитакджур/.test(n)) return 'Отвал Спитакджур';
+  if (/\bsb\b/.test(n)) return 'Отвал SB';
+  const store = /из\s+склада\s+([a-zа-яё0-9]+)/i.exec(name);
+  if (store?.[1] && store[1].toLowerCase() !== 'на') return `Склад ${store[1]}`;
+  return name.trim();
 }
 
 export const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));

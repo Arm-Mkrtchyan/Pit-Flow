@@ -293,8 +293,21 @@ export interface Excavator {
   name: string;
   /** Bucket size, m³. */
   bucketM3: number;
-  /** Number of machines of this model (informational). */
-  quantity: number;
+}
+
+/** One excavator machine: its model, where it works each month and its readiness. */
+export interface ExcavatorUnit {
+  id: string;
+  /** Excavator model (bucket and cycle times); null when its model was removed. */
+  modelId: string | null;
+  /** Name or garage number, e.g. "Cat 993 №2". */
+  name: string;
+  /** Loading place (a flow's `place`) per month; null = not placed. */
+  place: Array<string | null>;
+  /** Technical readiness per month, 0…1. */
+  ktg: MonthValues;
+  /** Utilisation per month, 0…1. */
+  kio: MonthValues;
 }
 
 /** Productivity parameters of one dump truck model. */
@@ -347,6 +360,8 @@ export interface HaulFlow {
   /** Section of the plan, e.g. "Руда на ККД". */
   section: string;
   name: string;
+  /** Loading place, e.g. "Южный участок": excavators placed here load this flow. */
+  place: string;
   category: TruckUse;
   /** Hauled by a contractor (not by own trucks). */
   contractor: boolean;
@@ -383,7 +398,10 @@ export interface TrucksState {
   plan: TruckPlan | null;
   fleet: FleetTruck[];
   types: TruckType[];
+  /** Excavator models. */
   excavators: Excavator[];
+  /** Excavator machines. */
+  excavatorUnits: ExcavatorUnit[];
   settings: TruckSettings;
   /** Names of the files the data came from (shown on the page). */
   sources: { plan: string | null; fleet: string | null; productivity: string | null };

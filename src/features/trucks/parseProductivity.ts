@@ -1,5 +1,5 @@
-import type { Excavator, TruckType } from '../../types/domain';
-import { defaultTypeRules, slug, uniqueId } from './defaults';
+import type { Excavator, ExcavatorUnit, TruckType } from '../../types/domain';
+import { defaultTypeRules, slug, uniqueId, unitsFromQuantities } from './defaults';
 import { findCol, num, readWorkbook, text, type Rows } from './workbook';
 
 /**
@@ -10,7 +10,8 @@ import { findCol, num, readWorkbook, text, type Rows } from './workbook';
  *    derived from the payload (see bodyVolumeM3).
  * 2. «Dump Truck Type | Spotting Time Load | Spotting Time Dump | Dump Time | … | Average Speed |
  *    Quant | Excavator Bucket Size | Volume m3» — times in minutes, speed in km/h; on the right,
- *    one excavator per row with its quantity and bucket volume (m³).
+ *    one excavator model per row with its quantity (one machine is created per unit) and bucket
+ *    volume (m³).
  */
 
 export class ProductivityFormatError extends Error {
@@ -22,6 +23,8 @@ export class ProductivityFormatError extends Error {
 export interface ParsedProductivity {
   types: TruckType[];
   excavators: Excavator[];
+  /** One machine per unit of the «Quant» column. */
+  units: ExcavatorUnit[];
 }
 
 const TYPE_HEAD = /dump\s*truck\s*type|тип\s*самосвал|самосвал|модель/i;
@@ -107,11 +110,13 @@ export function parseProductivityRows(rows: Rows): ParsedProductivity | null {
   const ids = new Set<string>();
   const byKey = new Map<string, Excavator>();
   const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9а-яё]/gi, '');
+  const quantities = new Map<string, number>();
   const addExcavator = (name: string, bucketM3: number, quantity: number) => {
     const existing = byKey.get(key(name));
     if (existing) return existing;
-    const e: Excavator = { id: uniqueId(slug(name), ids), name, bucketM3, quantity };
+    const e: Excavator = { id: uniqueId(slug(name), ids), name, bucketM3 };
     ids.add(e.id);
+    quantities.set(e.id, quantity);
     byKey.set(key(name), e);
     excavators.push(e);
     return e;
@@ -169,5 +174,10 @@ export function parseProductivityRows(rows: Rows): ParsedProductivity | null {
       ...defaultTypeRules(payloadT, excavators),
     });
   }
-  return types.length > 0 ? { types, excavators } : null;
+  if (types.length === 0) return null;
+  return {
+    types,
+    excavators,
+    units: unitsFromQuantities(excavators, (e) => quantities.get(e.id) ?? 0),
+  };
 }
