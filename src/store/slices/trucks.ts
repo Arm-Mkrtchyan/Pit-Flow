@@ -4,6 +4,8 @@ import type {
   ExcavatorUnit,
   FleetTruck,
   HaulFlow,
+  PlacementEntry,
+  PlacementPlan,
   TruckPlan,
   TruckSettings,
   TruckType,
@@ -21,6 +23,7 @@ import {
 } from '../../features/trucks/defaults';
 import { mergeUnits } from '../../features/trucks/excavatorImport';
 import { matchFleet } from '../../features/trucks/matchType';
+import { applyPlacement, movedInPlan } from '../../features/trucks/placement';
 import type { RootState } from '../types';
 
 export interface TrucksSlice {
@@ -46,8 +49,14 @@ export interface TrucksSlice {
   addExcavator: () => void;
   removeExcavator: (id: string) => void;
   updateExcavator: (id: string, patch: Partial<Omit<Excavator, 'id'>>) => void;
-  /** Replace the excavator machines (from the excavator КТГ sheet). */
+  /** Replace the excavator machines (from the excavator КТГ sheet); placed by the plan if any. */
   importExcavatorUnits: (units: ExcavatorUnit[]) => void;
+  /** Set the placement plan and place every machine by it. */
+  setPlacementPlan: (plan: PlacementPlan, fileName: string) => void;
+  /** Place every machine by the placement plan again (undoes changes made by hand). */
+  applyPlacementPlan: () => void;
+  /** Replace the machines the plan has at one place in one month, then place every machine. */
+  setPlacementCell: (month: number, place: string, entries: PlacementEntry[]) => void;
   addExcavatorUnit: (modelId: string | null) => void;
   duplicateExcavatorUnit: (id: string) => void;
   removeExcavatorUnit: (id: string) => void;
@@ -61,6 +70,15 @@ export interface TrucksSlice {
   setTruckSettings: (patch: Partial<TruckSettings>) => void;
   resetTrucks: () => void;
 }
+
+/** The machines placed by the plan, when there is one. */
+const placed = (s: TrucksState): TrucksState =>
+  s.placementPlan
+    ? {
+        ...s,
+        excavatorUnits: applyPlacement(s.placementPlan, s.excavatorUnits, s.excavators).units,
+      }
+    : s;
 
 const setAt = (values: readonly number[], month: number | null, value: number): number[] =>
   Array.from({ length: MONTHS }, (_, m) =>
@@ -84,20 +102,22 @@ export const createTrucksSlice: StateCreator<RootState, [], [], TrucksSlice> = (
         sources: { ...s.sources, fleet: fileName },
       })),
     importProductivity: (types, excavators, units, fileName) =>
-      update((s) => ({
-        ...s,
-        types,
-        excavators,
-        // Machines already listed (e.g. from the КТГ file) stay, matched to the new models by
-        // name; a model without any machine gets the quantity in the file.
-        excavatorUnits: mergeUnits(s.excavatorUnits, s.excavators, excavators, units),
-        // New type ids: match every truck again.
-        fleet: matchFleet(
-          s.fleet.map((tr) => ({ ...tr, typeId: null })),
+      update((s) =>
+        placed({
+          ...s,
           types,
-        ),
-        sources: { ...s.sources, productivity: fileName },
-      })),
+          excavators,
+          // Machines already listed (e.g. from the КТГ file) stay, matched to the new models by
+          // name; a model without any machine gets the quantity in the file.
+          excavatorUnits: mergeUnits(s.excavatorUnits, s.excavators, excavators, units),
+          // New type ids: match every truck again.
+          fleet: matchFleet(
+            s.fleet.map((tr) => ({ ...tr, typeId: null })),
+            types,
+          ),
+          sources: { ...s.sources, productivity: fileName },
+        }),
+      ),
 
     addFleetTruck: (typeId) =>
       update((s) => {
@@ -197,7 +217,30 @@ export const createTrucksSlice: StateCreator<RootState, [], [], TrucksSlice> = (
     updateExcavator: (id, patch) =>
       update((s) => ({ ...s, excavators: mapById(s.excavators, id, (e) => ({ ...e, ...patch })) })),
 
-    importExcavatorUnits: (units) => update((s) => ({ ...s, excavatorUnits: units })),
+    importExcavatorUnits: (units) => update((s) => placed({ ...s, excavatorUnits: units })),
+    setPlacementPlan: (plan, fileName) =>
+      update((s) =>
+        placed({ ...s, placementPlan: plan, sources: { ...s.sources, placement: fileName } }),
+      ),
+    applyPlacementPlan: () => update(placed),
+    setPlacementCell: (month, place, entries) =>
+      update((s) => {
+        const plan = s.placementPlan;
+        if (!plan) return s;
+        const cell = entries
+          .filter((e) => e.model.trim() !== '' && e.count > 0)
+          .map((e) => ({ place, model: e.model.trim(), count: Math.round(e.count) }));
+        const months = plan.months.map((list, m) => {
+          if (m !== month) return list;
+          // The place keeps its position among the month's entries.
+          const at = list.findIndex((e) => e.place === place);
+          const rest = list.filter((e) => e.place !== place);
+          const i =
+            at < 0 ? rest.length : list.slice(0, at).filter((e) => e.place !== place).length;
+          return [...rest.slice(0, i), ...cell, ...rest.slice(i)];
+        });
+        return placed({ ...s, placementPlan: { ...plan, months, edited: true } });
+      }),
     addExcavatorUnit: (modelId) =>
       update((s) => {
         const model = s.excavators.find((e) => e.id === modelId) ?? null;
@@ -230,15 +273,28 @@ export const createTrucksSlice: StateCreator<RootState, [], [], TrucksSlice> = (
         excavatorUnits: mapById(s.excavatorUnits, id, (u) => ({ ...u, ...patch })),
       })),
     setUnitPlace: (id, month, place) =>
-      update((s) => ({
-        ...s,
-        excavatorUnits: mapById(s.excavatorUnits, id, (u) => ({
-          ...u,
-          place: Array.from({ length: MONTHS }, (_, m) =>
-            month === null || m === month ? place : (u.place[m] ?? null),
-          ),
-        })),
-      })),
+      update((s) => {
+        const unit = s.excavatorUnits.find((u) => u.id === id);
+        if (!unit) return s;
+        // The plan follows: the machine's model moves with it in every month changed.
+        let plan = s.placementPlan;
+        if (plan) {
+          for (let m = 0; m < MONTHS; m++) {
+            if (month !== null && m !== month) continue;
+            plan = movedInPlan(plan, s.excavators, unit.modelId, m, unit.place[m] ?? null, place);
+          }
+        }
+        return {
+          ...s,
+          placementPlan: plan,
+          excavatorUnits: mapById(s.excavatorUnits, id, (u) => ({
+            ...u,
+            place: Array.from({ length: MONTHS }, (_, m) =>
+              month === null || m === month ? place : (u.place[m] ?? null),
+            ),
+          })),
+        };
+      }),
     setUnitCoef: (id, field, month, value) =>
       update((s) => ({
         ...s,

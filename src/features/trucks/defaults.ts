@@ -18,14 +18,19 @@ export const DEFAULT_TRUCK_SETTINGS: TruckSettings = {
   spreadLoad: false,
 };
 
+/** Name shown for the built-in placement plan (fixtures/Excavator_Placement_2027.pptx). */
+export const BUILTIN_PLACEMENT_NAME =
+  'План распределения погрузочной техники по участкам на 2027 год.pptx';
+
 export const defaultTrucks = (): TrucksState => ({
   plan: null,
   fleet: [],
   types: [],
   excavators: [],
   excavatorUnits: [],
+  placementPlan: null,
   settings: { ...DEFAULT_TRUCK_SETTINGS },
-  sources: { plan: null, fleet: null, productivity: null },
+  sources: { plan: null, fleet: null, productivity: null, placement: null },
 });
 
 export const zeros = (): MonthValues => Array.from({ length: MONTHS }, () => 0);
@@ -159,6 +164,8 @@ export function placeOf(name: string): string {
   if (/западн/.test(n)) return 'Западный участок';
   if (/спитакджур/.test(n)) return 'Отвал Спитакджур';
   if (/\bsb\b/.test(n)) return 'Отвал SB';
+  const depot = /^склад\s+([a-zа-яё0-9]+)/i.exec(name.trim());
+  if (depot?.[1]) return `Склад ${depot[1]}`;
   const store = /из\s+склада\s+([a-zа-яё0-9]+)/i.exec(name);
   if (store?.[1] && store[1].toLowerCase() !== 'на') return `Склад ${store[1]}`;
   return name.trim();

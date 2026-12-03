@@ -3,6 +3,7 @@ import { defaultDrilling, defaultModels, defaultRigs } from '../features/drillin
 import { fromLegacyBlocks } from '../features/drilling/drillSource';
 import { matchModel } from '../features/drilling/rigList';
 import {
+  BUILTIN_PLACEMENT_NAME,
   defaultTrucks,
   defaultTypeRules,
   placeOf,
@@ -14,7 +15,7 @@ import type { Excavator } from '../types/domain';
  * Persisted-state migrations. Bump PERSIST_VERSION whenever the persisted shape changes and
  * add a step `from → from + 1`. Steps run in order from the stored version to the current one.
  */
-export const PERSIST_VERSION = 21;
+export const PERSIST_VERSION = 24;
 
 type Step = (state: Record<string, unknown>) => Record<string, unknown>;
 
@@ -197,6 +198,31 @@ const STEPS: Record<number, Step> = {
       },
     };
   },
+  // v21 → v22: excavator placement plan. None yet: the built-in plan is loaded on the next visit of
+  // the page and places the machines.
+  21: (s) => {
+    const tr = s.trucks as Record<string, unknown>;
+    return {
+      ...s,
+      trucks: {
+        ...tr,
+        placementPlan: null,
+        sources: { ...(tr.sources as object), placement: null },
+      },
+    };
+  },
+  // v22 → v23: the placement plan also keeps where each loading place is on the map. The built-in
+  // plan is read again (on the next visit of the page); an uploaded plan stays, without positions.
+  22: (s) => {
+    const tr = s.trucks as Record<string, unknown>;
+    const sources = tr.sources as { placement?: string | null };
+    return sources.placement === BUILTIN_PLACEMENT_NAME
+      ? { ...s, trucks: { ...tr, placementPlan: null, sources: { ...sources, placement: null } } }
+      : s;
+  },
+  // v23 → v24: the placement plan can be edited on the page (optional `edited` flag); nothing to
+  // change in stored data.
+  23: (s) => s,
 };
 
 export function migrate(persisted: unknown, fromVersion: number): unknown {

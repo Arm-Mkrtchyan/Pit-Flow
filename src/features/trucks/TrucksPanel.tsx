@@ -10,13 +10,14 @@ import { SettingsTab } from './SettingsTab';
 import { SourceCards } from './SourceCards';
 import { exportTrucksXlsx } from './trucksXlsx';
 import { TypesTab } from './TypesTab';
-import { useAutoProductivity, useCalcInput, useTruckCalc } from './useTruckCalc';
+import { useAutoPlacement, useAutoProductivity, useCalcInput, useTruckCalc } from './useTruckCalc';
 
 /** «Расчёт самосвалов»: trucks needed per type and month for the year plan. */
 export function TrucksPanel() {
   const trucks = useAppStore((s) => s.trucks);
   const resetTrucks = useAppStore((s) => s.resetTrucks);
   useAutoProductivity();
+  useAutoPlacement();
   const input = useCalcInput();
   const { result, issues, running, error, recalculate } = useTruckCalc(input);
   const [exporting, setExporting] = useState(false);

@@ -1039,6 +1039,32 @@ export const en = {
   'trucks.excImport.done':
     'Excavators loaded from sheet «КТГ-ПиБ Т»: {count}, with their КТГ and КИО.',
   'trucks.excImport.skipped': 'Skipped, no matching excavator model: {names}.',
+  'trucks.placement.title': 'Excavator placement plan',
+  'trucks.placement.file': 'File: {name}',
+  'trucks.placement.builtinTag': 'built-in',
+  'trucks.placement.year': 'year {year}',
+  'trucks.placement.changed': 'changed by hand',
+  'trucks.placement.none': 'The placement plan is loading…',
+  'trucks.placement.upload': 'Upload another plan (.pptx)',
+  'trucks.placement.useBuiltin': 'Use the built-in plan',
+  'trucks.placement.useBuiltinConfirm':
+    'Load the built-in plan (your changes to the plan are lost) and place every excavator by it?',
+  'trucks.placement.apply': 'Place by the plan',
+  'trucks.placement.applyConfirm':
+    'Place every excavator by the plan? Places changed in the table are replaced.',
+  'trucks.placement.loaded':
+    'Placement plan loaded: {months} months. The excavators are placed by it.',
+  'trucks.placement.shortfall': 'The excavator list has fewer machines than the plan places:',
+  'trucks.placement.shortfallItem': '{model} at {place}: {months}',
+  'trucks.placement.col.place': 'Loading place',
+  'trucks.error.placement':
+    'No monthly tables «Погрузочная техника» in the presentation: expected slides titled «… на Январь 2027 года» with a table of loading places and machines.',
+  'trucks.placement.edited': 'edited',
+  'trucks.placement.cell.hint': 'Click a cell to change its machines.',
+  'trucks.placement.cell.empty': 'No machines here this month.',
+  'trucks.placement.cell.add': 'Add model',
+  'trucks.placement.cell.remove': 'Remove',
+  'trucks.placement.addPlace': 'Add a loading place…',
   'trucks.loaded.productivity': '{types} truck types, {excavators} excavators',
   'trucks.onboarding.title': 'Load two files to start: the year plan and the truck list',
   'trucks.onboarding.text':
@@ -1154,7 +1180,7 @@ export const en = {
   'trucks.flows.place.help':
     'Where the flow is loaded. Excavators placed at this place on the Excavators tab load it. It is read from the flow name and can be changed: pick a place or type a new one.',
   'trucks.excTab.hint':
-    "Place every excavator at a loading place for each month. Trucks on a flow are then loaded only by the excavators at its place that are in service (КТГ > 0) and allowed for the truck type, so the loading time comes from those machines. Where no excavator is placed, the average over the allowed models is used. The excavator check on the Result tab compares each place's tonnes with the capacity of its excavators.",
+    "Every excavator works at a loading place each month: the machines are placed by the placement plan below, and any place can be changed in the table. Trucks on a flow are then loaded only by the excavators at its place that are in service (КТГ > 0) and allowed for the truck type, so the loading time comes from those machines. Where no excavator is placed, the average over the allowed models is used. The excavator check on the Result tab compares each place's tonnes with the capacity of its excavators.",
   'trucks.excTab.places.counted': 'Places of counted flows',
   'trucks.excTab.places.other': 'Other places',
   'trucks.excTab.places.unknown': 'No longer in the plan',

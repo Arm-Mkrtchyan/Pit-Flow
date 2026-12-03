@@ -295,6 +295,26 @@ export interface Excavator {
   bucketM3: number;
 }
 
+/** Machines of one excavator model at one loading place, from the placement plan. */
+export interface PlacementEntry {
+  /** Loading place (a flow's `place`). */
+  place: string;
+  /** Model as written in the plan, e.g. "PC 1250"; matched to a model when applied. */
+  model: string;
+  count: number;
+}
+
+/** Excavator placement plan: the machines at each loading place, month by month. */
+export interface PlacementPlan {
+  year: number | null;
+  /** 12 months; a month the file has no table for is empty. */
+  months: PlacementEntry[][];
+  /** Where each loading place is on the map slide (any unit); used to pick the closest machine. */
+  positions?: Record<string, { x: number; y: number }>;
+  /** Changed on the page after it was read from its file. */
+  edited?: boolean;
+}
+
 /** One excavator machine: its model, where it works each month and its readiness. */
 export interface ExcavatorUnit {
   id: string;
@@ -402,7 +422,14 @@ export interface TrucksState {
   excavators: Excavator[];
   /** Excavator machines. */
   excavatorUnits: ExcavatorUnit[];
+  /** Where the excavator models work each month; places the machines when set or applied. */
+  placementPlan: PlacementPlan | null;
   settings: TruckSettings;
   /** Names of the files the data came from (shown on the page). */
-  sources: { plan: string | null; fleet: string | null; productivity: string | null };
+  sources: {
+    plan: string | null;
+    fleet: string | null;
+    productivity: string | null;
+    placement: string | null;
+  };
 }

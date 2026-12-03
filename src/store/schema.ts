@@ -232,6 +232,24 @@ const trucks = z.object({
       kio: months,
     }),
   ),
+  placementPlan: z
+    .object({
+      year: z.number().int().nullable(),
+      months: z
+        .array(
+          z.array(
+            z.object({
+              place: z.string(),
+              model: z.string(),
+              count: z.number().int().positive(),
+            }),
+          ),
+        )
+        .length(12),
+      positions: z.record(z.string(), z.object({ x: finite, y: finite })).optional(),
+      edited: z.boolean().optional(),
+    })
+    .nullable(),
   settings: z.object({
     fillFactor: finite.positive().max(1.5),
     swellFactor: finite.positive(),
@@ -243,6 +261,7 @@ const trucks = z.object({
     plan: z.string().nullable(),
     fleet: z.string().nullable(),
     productivity: z.string().nullable(),
+    placement: z.string().nullable(),
   }),
 });
 

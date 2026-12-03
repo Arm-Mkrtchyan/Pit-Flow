@@ -20,6 +20,7 @@ import { excavatorRate } from './calc';
 import { MONTHS, validSettings } from './defaults';
 import { InputSmallText } from './InputSmallText';
 import { monthNames } from './labels';
+import { PlacementCard } from './PlacementCard';
 import { placeChoices } from './places';
 import { SetAllButton } from './SetAllButton';
 
@@ -40,6 +41,7 @@ export function ExcavatorsTab() {
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
       <Alert type="info" showIcon message={t('trucks.excTab.hint')} />
+      <PlacementCard />
       <UnitsTable />
       <ModelsCard />
     </Space>
