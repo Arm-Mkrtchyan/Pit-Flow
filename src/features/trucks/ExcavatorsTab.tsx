@@ -296,7 +296,7 @@ function UnitsTable() {
           dataSource={rows}
           columns={columns}
           scroll={{ x: 'max-content' }}
-          pagination={{ pageSize: 45, showSizeChanger: false, hideOnSinglePage: true }}
+          pagination={false}
         />
       </Space>
     </Card>

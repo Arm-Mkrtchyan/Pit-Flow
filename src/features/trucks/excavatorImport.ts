@@ -58,7 +58,7 @@ export function unitsFromSheet(
 
 /**
  * Machines after a new model list: each keeps its model when one of the same name is still
- * there, else it is left without a model.
+ * there; one without a model is matched by its own name («WA1200 №1» → WA1200); else none.
  */
 export function remapUnits(
   units: readonly ExcavatorUnit[],
@@ -70,6 +70,35 @@ export function remapUnits(
   const oldName = new Map(oldModels.map((e) => [e.id, e.name]));
   return units.map((u) => {
     const name = u.modelId !== null ? oldName.get(u.modelId) : undefined;
-    return { ...u, modelId: name !== undefined ? (byName.get(key(name)) ?? null) : null };
+    const modelId = name !== undefined ? (byName.get(key(name)) ?? null) : null;
+    // A machine without a model (its model was removed) is matched again by its own name.
+    return {
+      ...u,
+      modelId: modelId ?? matchExcavator({ group: '', model: u.name }, newModels),
+    };
   });
+}
+
+/**
+ * Machines after loading a productivity file: the listed machines stay (matched to the new models
+ * by name), and every model that has none gets the machines of its quantity in the file, e.g. a
+ * newly added WA1200 with quantity 1.
+ */
+export function mergeUnits(
+  current: readonly ExcavatorUnit[],
+  oldModels: readonly Excavator[],
+  newModels: readonly Excavator[],
+  fromQuantities: readonly ExcavatorUnit[],
+): ExcavatorUnit[] {
+  const kept = remapUnits(current, oldModels, newModels);
+  const covered = new Set(kept.map((u) => u.modelId));
+  const taken = new Set(kept.map((u) => u.id));
+  const added = fromQuantities
+    .filter((u) => u.modelId !== null && !covered.has(u.modelId))
+    .map((u) => {
+      const id = uniqueId(u.id, taken);
+      taken.add(id);
+      return { ...u, id };
+    });
+  return [...kept, ...added];
 }

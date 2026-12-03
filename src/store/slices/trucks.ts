@@ -19,7 +19,7 @@ import {
   uniqueId,
   zeros,
 } from '../../features/trucks/defaults';
-import { remapUnits } from '../../features/trucks/excavatorImport';
+import { mergeUnits } from '../../features/trucks/excavatorImport';
 import { matchFleet } from '../../features/trucks/matchType';
 import type { RootState } from '../types';
 
@@ -89,11 +89,8 @@ export const createTrucksSlice: StateCreator<RootState, [], [], TrucksSlice> = (
         types,
         excavators,
         // Machines already listed (e.g. from the КТГ file) stay, matched to the new models by
-        // name; only an empty list is filled from the model quantities.
-        excavatorUnits:
-          s.excavatorUnits.length > 0
-            ? remapUnits(s.excavatorUnits, s.excavators, excavators)
-            : units,
+        // name; a model without any machine gets the quantity in the file.
+        excavatorUnits: mergeUnits(s.excavatorUnits, s.excavators, excavators, units),
         // New type ids: match every truck again.
         fleet: matchFleet(
           s.fleet.map((tr) => ({ ...tr, typeId: null })),
